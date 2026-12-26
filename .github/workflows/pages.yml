@@ -1,0 +1,42 @@
+# 網頁版（給 iPhone 用）：www/ 有改動推上 GitHub（main），或手動按「Run workflow」→ 發布到 GitHub Pages。
+# 網址：https://<帳號>.github.io/<專案>/   iPhone 用 Safari 打開 → 分享 →「加入主畫面」
+name: 發布網頁版（iPhone）
+
+on:
+  push:
+    branches: [main]
+    paths: ['www/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 確認網頁裡沒有寫死任何 API 金鑰
+        run: |
+          if grep -rEn 'sk-ant-[A-Za-z0-9_-]{30,}' www/; then
+            echo "::error::www/ 裡有像 API 金鑰的字串，停止發布。"; exit 1
+          fi
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: www
+
+      - id: deploy
+        uses: actions/deploy-pages@v5

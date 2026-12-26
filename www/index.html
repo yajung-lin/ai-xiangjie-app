@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AI 電子詳解</title>
+<!-- 網頁版（iPhone 從 Safari「加入主畫面」）：圖示、全螢幕、紅色標題列延伸到狀態列底下 -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI 詳解">
+<meta name="theme-color" content="#c8202d" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#7a1620" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="katex/katex.min.css">
 <style>
 /* VOICE  參考書後面的詳解本：清楚、可信，像老師拿紅筆一步一步寫
@@ -1587,6 +1597,11 @@ function barStyle(){
   Promise.resolve(CP.SystemBars.setStyle({style:dark?'DARK':'LIGHT',bar:'NavigationBar'})).catch(()=>{});
 }
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',barStyle)}catch(e){}
+
+// ---- 網頁版（iPhone 加入主畫面）：離線快取。Android App 裡不需要，跳過 ----
+const IS_NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+if(!IS_NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 $('copy').onclick=async()=>{
   const o=[],g=k=>sol.items.filter(i=>i.k===k);

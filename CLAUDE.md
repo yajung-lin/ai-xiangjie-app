@@ -16,6 +16,8 @@
 |---|---|
 | `www/index.html` | 整個 App 的畫面與程式（單一檔案：樣式、流程、AI 轉接層、圖解動畫引擎都在裡面） |
 | `www/katex/` | 數學式排版（KaTeX 0.16.11），放在 App 裡，沒網路也能顯示 |
+| `www/manifest.webmanifest`、`www/sw.js`、`www/icons/` | 網頁版（iPhone「加入主畫面」）用：名稱與圖示、離線快取。`sw.js` 只在網頁版註冊，Android App 裡會跳過 |
+| `.github/workflows/pages.yml` | `www/` 有改動推上 GitHub 後，自動發布網頁版到 GitHub Pages |
 | `android/` | Capacitor 產生的 Android 專案（圖示、啟動畫面、簽章設定已改好） |
 | `capacitor.config.json` | App 名稱、套件名 `tw.aixiangjie.app` |
 | `.github/workflows/android.yml` | 推上 GitHub 後自動打包 APK，放到 Releases |
@@ -25,7 +27,7 @@
 
 1. **任何 API 金鑰都不准寫進程式碼、設定檔或 GitHub。** 學生各自貼自己的。
 2. 簽章檔 `signing/`（`release.p12`、`簽章資料.txt`）不准推上 GitHub；`.gitignore` 已排除。提醒使用者另外備份，弄丟就無法更新已安裝的 App。
-3. 改網頁只改 `www/index.html`，改完執行 `npx cap sync android`。
+3. 改網頁只改 `www/index.html`，改完執行 `npx cap sync android`。同一份檔案也是 iPhone 網頁版，推上去兩邊都會更新。改了 `www/` 裡要離線可用的檔案清單時，把 `www/sw.js` 的 `CACHE` 版本號加一。
 4. 不要改 localStorage 的鍵名（`ai-xiangjie-` 開頭），學生的紀錄、設定、金鑰都存在那裡。
 5. 套件名 `tw.aixiangjie.app` 第一次發給學生之後就不要再改（改了會變成另一個 App）。
 6. 介面文字一律繁體中文；按鈕至少 44px；手機直向優先。
@@ -58,6 +60,15 @@ gh run watch
 - 所有版本：`https://github.com/<帳號>/ai-xiangjie-app/releases`
 
 打包失敗時：`gh run view --log-failed` 看錯誤，修好再推。沒有設定 Secrets 時，流程會打包「測試版」並在 Actions 頁面顯示警告；測試版每次簽章不同，學生更新要先移除舊版。
+
+## iPhone 網頁版（GitHub Pages）
+
+iPhone 不能裝 APK，所以同一份 `www/` 也發布成網頁版：`https://<帳號>.github.io/ai-xiangjie-app/`。
+
+- 第一次要開啟 Pages：`gh api -X POST repos/<帳號>/ai-xiangjie-app/pages -f build_type=workflow`（已開過就不用）。之後 `www/` 有改動推上去，`pages.yml` 會自動發布，約 1 分鐘。
+- 安裝：Safari 打開網址 → 分享按鈕 →「加入主畫面」→ 從主畫面圖示打開（全螢幕）→ 在 App 裡貼金鑰。
+- 主畫面 App 和 Safari 分頁的儲存空間是分開的：金鑰要在「從主畫面打開的 App」裡輸入。
+- 連 Claude API 的方式和 Android 版一樣（瀏覽器直連），金鑰只存在那支 iPhone 的 localStorage。
 
 ## 備案：在這台電腦直接打包
 
