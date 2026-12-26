@@ -1,0 +1,7 @@
+node_modules/
+# 簽章金鑰絕對不要放進 GitHub
+*.p12
+*.jks
+*.keystore
+signing/
+.DS_Store

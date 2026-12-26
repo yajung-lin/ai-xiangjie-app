@@ -1,0 +1,76 @@
+# 推上 GitHub（main）或手動按「Run workflow」→ 自動打包 APK → 放到 Releases。
+# 學生固定用這個網址下載最新版：https://github.com/<帳號>/<專案>/releases/latest/download/ai-xiangjie.apk
+name: 打包 Android App
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v4
+
+      - name: 安裝套件、把網頁放進 Android 專案
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: 打包 APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            export KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
+            ./gradlew assembleRelease --no-daemon --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/ai-xiangjie.apk"
+            rm -f "$RUNNER_TEMP/release.p12"
+          else
+            echo "::warning::還沒設定簽章金鑰（GitHub Secrets），這次先打包測試版。測試版每次簽章都不同，學生更新時要先移除舊版（紀錄會不見）。"
+            ./gradlew assembleDebug --no-daemon --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/ai-xiangjie.apk"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ai-xiangjie-apk
+          path: ${{ runner.temp }}/ai-xiangjie.apk
+
+      - name: 發佈到 Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          NOTES="下載 ai-xiangjie.apk 安裝。最新版固定網址：https://github.com/${{ github.repository }}/releases/latest/download/ai-xiangjie.apk"
+          gh release create "$TAG" "$RUNNER_TEMP/ai-xiangjie.apk" --title "AI 電子詳解 $TAG" --notes "$NOTES" --latest \
+            || gh release upload "$TAG" "$RUNNER_TEMP/ai-xiangjie.apk" --clobber

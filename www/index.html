@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 電子詳解</title>
+<link rel="stylesheet" href="katex/katex.min.css">
+<style>
+/* VOICE  參考書後面的詳解本：清楚、可信，像老師拿紅筆一步一步寫
+   IDEA   一本會現場寫字的詳解本，裝進手機 App 的四個分頁：拍題、詳解、圖解、追問
+   PICTURE 上方紅色標題列、底部導覽列；一次只看一頁，不用一直往下滑
+   COLOUR+TYPE 白紙黑字＋詳解紅＋螢光黃；思源宋體標題、思源黑體內文；圖解動畫維持繪圖機方格紙
+   LAYOUT 單欄最寬 720px，手機直向優先，按鈕至少 44px；字級三段、深淺色可切換
+   APP    Android 版：AI 用學生自己的 Claude API 金鑰直接連線；畫面延伸到狀態列與手勢列底下（safe-area） */
+:root{color-scheme:light dark;--fs:17px;--bg:light-dark(#faf8f4,#121315);--card:light-dark(#fff,#1b1d21);--soft:light-dark(#f3f0e8,#24272c);--ink:light-dark(#17181a,#ecebe7);--mute:light-dark(#5b5f66,#a7abb2);--line:light-dark(#e4e0d6,#33363d);--red:light-dark(#c8202d,#ff6b6b);--redfill:light-dark(#c8202d,#c93a44);--redsoft:light-dark(#fbe9ea,#3a1d21);--band:light-dark(#c8202d,#7a1620);--hl:light-dark(#ffec80,#6e5c10);--nav:64px;--safe:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-look=light]{color-scheme:light}:root[data-look=dark]{color-scheme:dark}   /* 使用者在顯示設定自己選的，蓋過 Claude 給的 data-theme */
+:root[data-fs=s]{--fs:15px}:root[data-fs=l]{--fs:20px}
+html{font-size:var(--fs);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.st b{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-weight:700}
+button,textarea,input{font:inherit;color:inherit}button{min-height:44px;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.hide{display:none!important}.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.hint{margin:10px 0 0;font-size:.82rem;color:var(--mute)}
+.mini{border:0;background:none;color:var(--red);font-size:.88rem;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.status{margin:10px 0 0;font-size:.88rem;color:var(--mute)}.status:empty{display:none}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 16px;font-size:.94rem}
+.btn.wide{display:block;width:100%;margin-top:12px}
+.go{display:block;width:100%;margin-top:10px;border:0;border-radius:14px;background:var(--redfill);color:#fff;font-size:1.1rem;font-weight:700;min-height:56px}
+.go:disabled,.btn:disabled,.composer button:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.warn{margin:0 0 12px;padding:10px 12px;border-radius:0 10px 10px 0;background:var(--soft);border-left:4px solid var(--red);font-size:.88rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 上方標題列＋顯示設定 */
+.bar{position:sticky;top:0;z-index:20;background:var(--band);color:#fff;padding-top:env(safe-area-inset-top,0px)}
+.bar>div{position:relative;max-width:720px;margin:0 auto;height:52px;padding:0 4px 0 16px;display:flex;align-items:center;gap:8px}
+.bar h1{flex:1;margin:0;font-size:21px;line-height:1;letter-spacing:.02em}
+.ico{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#fff}
+.ico svg{width:24px;height:24px}.ico[aria-expanded=true]{background:rgb(255 255 255/.2)}
+.setp{position:absolute;right:8px;top:50px;width:min(330px,calc(100vw - 16px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px;box-shadow:0 12px 32px rgb(0 0 0/.2)}
+.srow{display:grid;gap:6px;margin-bottom:12px}.srow:last-child{margin-bottom:0}
+.srow>span{font-size:13px;color:var(--mute)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.seg button{border:0;border-radius:9px;background:transparent;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--red);font-weight:700;box-shadow:0 1px 3px rgb(0 0 0/.15)}
+
+/* 分頁 */
+main{max-width:720px;margin:0 auto;padding:16px 16px calc(var(--nav) + var(--safe) + 28px)}
+.view{display:none}.view.on{display:block}
+.lead{margin:0 0 14px;font-size:.94rem;color:var(--mute)}
+.work{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:6px 6px 6px 14px;min-height:56px;border-radius:14px;background:var(--soft);font-size:.88rem;color:var(--mute)}
+.work>span{flex:1}
+.work button{flex:none;border:1px solid var(--red);background:var(--card);color:var(--red);border-radius:10px;padding:0 16px;font-size:.88rem}
+.work:not(.busy) button{display:none}
+.work.busy::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--red);animation:spin .9s linear infinite}
+
+/* 拍題 */
+.shotw{position:relative}
+.shot{position:relative;display:grid;place-content:center;justify-items:center;gap:2px;min-height:200px;padding:16px;border:2px dashed var(--line);border-radius:14px;background:var(--soft);text-align:center;color:var(--mute);cursor:pointer;overflow:hidden}
+.shot svg{width:56px;height:56px;color:var(--red);margin-bottom:6px}
+.shot strong{color:var(--ink);font-size:1.1rem}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#111}
+.x{position:absolute;top:8px;right:8px;width:44px;border:0;border-radius:50%;background:rgb(0 0 0/.65);color:#fff;font-size:24px;line-height:1}
+textarea{display:block;width:100%;font-size:max(16px,.94rem);line-height:1.5;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);resize:vertical}
+#q{margin-top:12px;min-height:84px}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-size:.88rem;cursor:pointer}
+.opt input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--redfill)}
+.pick2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:.94rem;cursor:pointer}
+.pick2 svg{width:22px;height:22px;color:var(--red)}
+.keyc{margin-bottom:16px;border:2px solid var(--red)}
+.keyc h2{margin:0;font-size:1.2rem}
+.krow{display:flex;gap:8px;margin-top:12px}
+.krow input{flex:1;min-width:0;height:48px;font:16px ui-monospace,monospace;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.howto{margin-top:12px;font-size:.88rem}
+.howto summary{min-height:44px;display:flex;align-items:center;color:var(--red);cursor:pointer}
+.howto ol{margin:4px 0 0;padding-left:1.4em}.howto li{margin:4px 0}
+.klink{display:flex;align-items:center;justify-content:center;min-height:48px;text-decoration:none;color:var(--red)}
+.kline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+.hist{margin-top:28px}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sech h2{margin:0;font-size:1.2rem}
+.hlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.hlist button{display:grid;gap:2px;width:100%;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.hlist .ht{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.94rem;line-height:1.55}
+.hlist .hm{font-size:.76rem;color:var(--mute)}.hlist .hs{color:var(--red)}
+.hlist [aria-current=true]{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+
+/* 詳解 */
+.solhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+.lab{margin:0;font-size:.82rem;color:var(--mute)}
+.sw{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.88rem;white-space:nowrap;cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:99px;background:var(--line);transition:background .2s;cursor:pointer}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.35);transition:transform .2s}
+.sw input:checked{background:var(--redfill)}.sw input:checked::after{transform:translateX(18px)}
+.prob{padding:14px 16px 10px;border-radius:14px;background:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.chips:empty{display:none}
+.chip{font-size:.8rem;line-height:1.6;padding:1px 10px;border-radius:99px;border:1px solid var(--red);color:var(--red)}
+.ptxt,.st p,.box p,.m,.ans>span{white-space:pre-line;overflow-wrap:anywhere}
+.prob .mini{display:block;margin:2px -4px 0 auto}
+.idea{margin:16px 0 0}.idea>strong{color:var(--red);margin-right:8px}
+.idea>span{background:linear-gradient(transparent 58%,var(--hl) 58%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.steps{list-style:none;margin:20px 0 0;padding:0;counter-reset:s}
+.st{counter-increment:s;position:relative;margin-left:15px;padding:0 0 12px 28px;border-left:2px solid var(--line)}
+.st:last-child{border-left-color:transparent}
+.st::before{content:counter(s);position:absolute;left:-16px;top:0;width:30px;height:30px;border-radius:50%;background:var(--redfill);color:#fff;display:grid;place-items:center;font:700 15px/1 "Noto Sans TC",sans-serif}
+.st b{display:block;font-size:1.06rem;line-height:30px}
+.st p{margin:2px 0 0}.st .mini{margin-left:-4px}
+.st.peek::before{background:var(--card);color:var(--red);border:2px dashed var(--red)}
+.peekb{display:block;width:100%;margin-top:-6px;min-height:50px;border:2px dashed var(--red);border-radius:12px;background:var(--redsoft);color:var(--red);font-weight:700}
+.ans{display:flex;margin-top:8px;border:2px solid var(--red);border-radius:12px;overflow:hidden}
+.ans>b{flex:none;display:grid;place-items:center;padding:0 14px;background:var(--redfill);color:#fff;font-family:"Noto Serif TC",serif}
+.ans>span{padding:12px 14px;font-size:1.15rem;font-weight:700;overflow-x:auto}
+.cover{display:block;width:100%;margin-top:8px;min-height:60px;border:2px dashed var(--red);border-radius:12px;background:var(--redsoft);color:var(--red);font-weight:700}
+.box{display:flex;gap:10px;margin-top:16px}
+.box svg{flex:none;width:26px;height:26px;color:var(--red);margin-top:2px}
+.box strong{display:block;font-size:.88rem;color:var(--red)}
+.box p{margin:0}
+.allopen{display:block;margin:10px 0 0 auto}
+.caret{display:inline-block;width:10px;height:22px;margin:8px 0 0 2px;background:var(--red);animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+
+/* 圖解（動畫本身照工坊繪圖機語彙：方格紙＋五色筆、方角、無陰影，深淺色都維持紙色） */
+.plate{margin-top:28px;background:#F8FAF4;border:1px solid #4B564A;color:#181E16}
+.plate h2{margin:0;padding:12px 12px 0;font:700 19px/1.3 "Noto Sans TC","PingFang TC",sans-serif;color:#181E16}
+.vdesc{margin:6px 12px 12px;font:15px/1.6 "Noto Sans TC","PingFang TC",sans-serif;color:#4B564A}
+.vdesc b{color:#A5631A;margin-right:8px}
+.vboard{background:#F8FAF4 linear-gradient(#DCE3D3 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#DCE3D3 1px,transparent 1px) 0 0/24px 24px;border-block:1px solid #C2CDB6}
+#cv{display:block;width:100%;touch-action:pan-y}
+.vplayer{background:#EFF3E9;padding:8px 10px;border-bottom:1px solid #C2CDB6}
+.vcap{min-height:54px;font:15px/1.6 "Noto Sans TC","PingFang TC",sans-serif}.vcap b{font:500 14px "IBM Plex Mono","Roboto Mono",ui-monospace,monospace;color:#AE2F29}
+.vbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.vbtns button,.vt button{font:500 14px "Noto Sans TC","PingFang TC",sans-serif;min-height:44px;padding:0 8px;border:1px solid #4B564A;background:#F8FAF4;color:#181E16;border-radius:0}
+.vdots{display:flex;gap:6px;justify-content:center;margin-top:8px}.vdots i{width:9px;height:9px;border:1px solid #4B564A;border-radius:50%}.vdots i.on{background:#181E16}
+.vctrl{padding:8px 10px 12px}
+.sl{display:grid;grid-template-columns:minmax(0,7.2em) minmax(0,1fr) 5.6em;align-items:center;gap:8px;min-height:44px}
+.sl .nm{font:14px "Noto Sans TC","PingFang TC",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sl .nm i{font:italic 18px "Times New Roman","Songti TC",serif;margin-right:4px}
+.sl .val{text-align:right;font:13px "IBM Plex Mono",ui-monospace,monospace;color:#4B564A}
+.sl input{width:100%;margin:0;accent-color:#181E16;min-height:44px}
+.vexpr{display:flex;align-items:center;gap:8px}.vexpr label{font:italic 20px "Times New Roman",serif}
+.vexpr input{flex:1;min-width:0;height:44px;font:16px "IBM Plex Mono",ui-monospace,monospace;padding:0 10px;border:1px solid #4B564A;background:#fff;color:#181E16;border-radius:0}
+.vmsgline{font:13px "Noto Sans TC",sans-serif;color:#7A8677;min-height:20px;margin:4px 0}.vmsgline.err{color:#AE2F29}
+.vt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font:13px "IBM Plex Mono",ui-monospace,monospace;color:#4B564A}.vt:empty{display:none}
+.plate{margin-top:0}.vdesc,.vcap{font-size:.88rem}
+.vempty{text-align:center;padding:26px 18px 20px}
+.vempty svg{width:60px;height:60px;color:var(--red)}
+.vempty p{margin:6px 0 4px}
+.vtools{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+/* 追問 */
+#v-chat.on{display:flex;flex-direction:column;min-height:calc(100dvh - 164px)}
+body.typing main{padding-bottom:16px}body.typing #v-chat.on{min-height:calc(100dvh - 88px)}
+#v-chat h2{margin:0;font-size:1.3rem;line-height:1.3}
+.ctx{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:var(--soft);font-size:.82rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msgs{flex:1;display:flex;flex-direction:column;gap:10px;margin:14px 0 0}
+.m{max-width:88%;padding:10px 14px;border-radius:16px}
+.m.u{align-self:flex-end;background:var(--soft);border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:0 16px 16px 0}
+.composer{position:sticky;bottom:calc(var(--nav) + var(--safe));display:flex;gap:8px;align-items:flex-end;margin:14px -16px 0;padding:10px 16px;background:var(--bg);border-top:1px solid var(--line)}
+.composer textarea{min-height:52px;max-height:30vh}
+.composer button{flex:none;min-height:52px;padding:0 20px;border:0;border-radius:12px;background:var(--redfill);color:#fff;font-weight:700}
+body.typing .composer{bottom:0}
+
+/* 底部導覽列 */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:calc(var(--nav) + var(--safe));padding:0 max(0px,calc((100% - 720px)/2)) var(--safe);background:var(--card);border-top:1px solid var(--line)}
+body.typing .tabs{display:none}
+.tabs button{position:relative;display:grid;justify-items:center;align-content:center;gap:1px;border:0;background:none;color:var(--mute);font-size:12.5px;line-height:1.25;padding:4px 0 6px}
+.tabs .pill{display:grid;place-items:center;width:56px;height:30px;border-radius:99px;transition:background .2s}
+.tabs svg{width:24px;height:24px}
+.tabs [aria-selected=true]{color:var(--red);font-weight:700}
+.tabs [aria-selected=true] .pill{background:var(--redsoft)}
+.tabs .dot{display:none;position:absolute;top:6px;left:calc(50% + 12px);width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid var(--card)}
+.tabs .new .dot{display:block}
+.tabs .busy .dot{display:block;width:13px;height:13px;top:5px;background:var(--card);border:2px solid var(--red);border-top-color:transparent;animation:spin .9s linear infinite}
+</style>
+</head>
+<body>
+<header class="bar"><div>
+<h1>AI 電子詳解</h1>
+<button class="ico" id="setBtn" type="button" aria-label="顯示設定：字級與深淺色" aria-expanded="false" aria-controls="setPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
+<div class="setp hide" id="setPanel" role="group" aria-label="顯示設定">
+<div class="srow"><span>字級</span><div class="seg" data-key="fs"><button type="button" data-v="s">小</button><button type="button" data-v="m">中</button><button type="button" data-v="l">大</button></div></div>
+<div class="srow"><span>外觀</span><div class="seg" data-key="theme"><button type="button" data-v="auto">自動</button><button type="button" data-v="light">淺色</button><button type="button" data-v="dark">深色</button></div></div>
+<div class="srow"><span>AI 金鑰</span><div class="kline"><span id="keyStat">還沒設定</span><button class="mini" id="keyEdit" type="button">設定</button></div></div>
+<p class="hint" style="margin:6px 0 0">App 版 1.0 · 金鑰只存在這支手機</p>
+</div>
+</div></header>
+
+<main>
+<section class="view on" id="v-ask" data-tab="ask" role="tabpanel" aria-labelledby="t-ask">
+<p class="lead">國中各科都能問。拍下題目或直接打字，AI 一步一步寫出詳解，看不懂還能追問。</p>
+<section class="card keyc hide" id="keyCard" aria-labelledby="h-key">
+<h2 id="h-key">貼上你的 Claude API 金鑰</h2>
+<p class="hint" style="margin-top:4px">App 用你自己的金鑰直接連到 Claude 解題。解一題大約台幣 1～2 元，加做動畫再多 1～2 元，從你的 Claude API 額度扣。</p>
+<label class="vh" for="keyIn">Claude API 金鑰</label>
+<div class="krow"><input id="keyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"><button class="btn" id="keyShow" type="button">顯示</button></div>
+<button class="go" id="keySave" type="button">測試並儲存</button>
+<p class="status" id="keyMsg" role="status" aria-live="polite"></p>
+<details class="howto"><summary>還沒有金鑰？怎麼申請</summary><ol>
+<li>點下面的按鈕，用瀏覽器打開 Claude Console 的 API 金鑰頁，登入或註冊。</li>
+<li>到 Console 的 Billing（帳務）加入付款方式、買一點額度。API 和 Claude 的訂閱方案是分開計費的。</li>
+<li>回到 API 金鑰頁按「Create key」，取個名字（例如「電子詳解」）後建立。</li>
+<li>複製 sk-ant- 開頭的整串金鑰（只會顯示一次），回來貼在上面。</li>
+</ol><a class="btn wide klink" href="https://platform.claude.com/keys/api-keys">打開 Claude Console 的 API 金鑰頁</a></details>
+<p class="hint">金鑰只存在這支手機，App 直接連到 Claude 的伺服器，不經過其他人。</p>
+<div class="tools" id="keyTools"><button class="btn" id="keyCancel" type="button">先不換</button><button class="mini" id="keyDel" type="button">刪除這支手機上的金鑰</button></div>
+</section>
+<div class="card">
+<div class="shotw" id="shotw">
+<label class="shot" for="cam">
+<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" aria-hidden="true"><path d="M7 22a5 5 0 0 1 5-5h9l4-6h14l4 6h9a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5z"/><circle cx="32" cy="34" r="10"/><path d="M48 25h3"/></svg>
+<strong>點這裡拍題目</strong><span>會打開相機</span>
+<img id="pv" class="hide" alt="題目照片預覽">
+</label>
+<button class="x hide" id="rm" type="button" aria-label="移除照片">×</button>
+<input class="vh" type="file" id="cam" accept="image/*" capture="environment">
+<input class="vh" type="file" id="pick" accept="image/*">
+</div>
+<label class="pick2" for="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>從相簿選一張照片</label>
+<label class="vh" for="q">題目文字</label>
+<textarea id="q" placeholder="也可以直接打題目。照片裡有很多題時，寫「解第 3 題」。"></textarea>
+<label class="opt"><input type="checkbox" id="wantViz"> 解完順便做成圖解動畫（會多用一些額度）</label>
+<button class="go" id="go" type="button">開始解題</button>
+<p class="status" id="askMsg" role="status" aria-live="polite"></p>
+<p class="hint" id="askHint">一次拍一題、拍近一點最準。AI 用的是你自己的 Claude API 金鑰，解一題大約台幣 1～2 元。</p>
+</div>
+<section class="hist" aria-labelledby="h-hist">
+<div class="sech"><h2 id="h-hist">最近解過</h2><button class="mini" id="histClear" type="button">清除紀錄</button></div>
+<ol class="hlist" id="hlist"></ol>
+<p class="hint" id="histEmpty">解過的題目會自動留在這裡，點一下就回來。紀錄只存在這台手機的這個瀏覽器。</p>
+<p class="status" id="histMsg" role="status" aria-live="polite"></p>
+<button class="btn wide" id="seeSample" type="button">看範例詳解（凸透鏡成像）</button>
+</section>
+</section>
+
+<section class="view" id="v-sol" data-tab="sol" role="tabpanel" aria-labelledby="t-sol">
+<div class="work hide" id="solWork"><span id="solMsg" role="status" aria-live="polite"></span><button id="solStop" type="button">停止</button></div>
+<div class="solhead"><p class="lab" id="lab">範例詳解：拍題後會換成你的</p><label class="sw"><input type="checkbox" id="think" role="switch"> 先想再看</label></div>
+<div id="out"></div>
+<div class="tools"><button class="btn" id="toViz" type="button">看圖解動畫</button><button class="btn" id="copy" type="button">複製詳解</button><span class="hint" id="cmsg"></span></div>
+<p class="hint">AI 也可能讀錯題或算錯，重要的題目請再核對一次。</p>
+</section>
+
+<section class="view" id="v-viz" data-tab="viz" role="tabpanel" aria-labelledby="t-viz">
+<p class="warn noai hide" role="status"></p>
+<div class="work hide" id="vizWork"><span id="vstat" role="status" aria-live="polite"></span><button id="vizStop" type="button">停止</button></div>
+<div class="card vempty" id="vempty">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 16c2.5-7 5-9.5 7-9.5s3 1.5 4.5 3"/><circle cx="14" cy="6.6" r="1.2"/></svg>
+<p>這題還沒有圖解動畫</p>
+<p class="hint">AI 會先寫出「圖的描述」，再畫成逐步分鏡＋可以拉的滑桿。會多用一些額度，通常 20–90 秒。</p>
+<button class="go" id="mkviz" type="button">做成圖解動畫</button>
+</div>
+<div class="hide" id="vizOn">
+<section id="viz" class="plate" aria-label="圖解動畫">
+<h2 id="vtitle">圖解動畫</h2>
+<p class="vdesc"><b>圖的描述</b><span id="vdesc"></span></p>
+<div class="vboard"><canvas id="cv" role="img" aria-label="圖解動畫畫布"></canvas></div>
+<div class="vplayer"><div class="vcap" id="vcap" aria-live="polite"></div>
+<div class="vbtns"><button id="vprev" type="button">◀ 上一步</button><button id="vplay" type="button">▶ 播放</button><button id="vnext" type="button">下一步 ▶</button></div>
+<div class="vdots" id="vdots"></div></div>
+<div class="vctrl" id="vctrl"></div>
+</section>
+<div class="vtools"><button class="btn" id="remk" type="button">重新做動畫</button><button class="btn" id="toSol" type="button">回到詳解</button></div>
+<p class="hint">動畫是 AI 看題目設計的，數字以詳解為準；畫歪了可以按「重新做動畫」，每次畫的不太一樣。</p>
+</div>
+</section>
+
+<section class="view" id="v-chat" data-tab="chat" role="tabpanel" aria-labelledby="t-chat">
+<p class="warn noai hide" role="status"></p>
+<h2>哪裡看不懂？問 AI</h2>
+<p class="hint">例如「第 3 步為什麼要變號？」，或在詳解裡點步驟下面的「問這步」。</p>
+<p class="ctx">正在問：<span id="ctxTitle"></span></p>
+<div class="msgs" id="msgs"></div>
+<div class="composer"><label class="vh" for="aq">追問內容</label><textarea id="aq" rows="2" placeholder="輸入你的問題"></textarea><button id="ab" type="button">問</button></div>
+</section>
+</main>
+
+<nav class="tabs" id="tabs" role="tablist" aria-label="分頁">
+<button id="t-ask" type="button" role="tab" data-go="ask" aria-controls="v-ask" aria-selected="true"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5a2 2 0 0 1 2-2h2.6L9.2 4h5.6l1.6 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/></svg></span>拍題<i class="dot" aria-hidden="true"></i></button>
+<button id="t-sol" type="button" role="tab" data-go="sol" aria-controls="v-sol" aria-selected="false" tabindex="-1"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6.5" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="5" cy="17.5" r="1.5"/><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H16"/></svg></span>詳解<i class="dot" aria-hidden="true"></i></button>
+<button id="t-viz" type="button" role="tab" data-go="viz" aria-controls="v-viz" aria-selected="false" tabindex="-1"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 16c2.5-7 5-9.5 7-9.5s3 1.5 4.5 3"/><circle cx="14" cy="6.6" r="1.3"/></svg></span>圖解<i class="dot" aria-hidden="true"></i></button>
+<button id="t-chat" type="button" role="tab" data-go="chat" aria-controls="v-chat" aria-selected="false" tabindex="-1"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V17h-2A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5z"/><path d="M10 9.4a2 2 0 1 1 2.7 1.9c-.4.2-.7.5-.7 1v.3M12 14.3v.1"/></svg></span>追問<i class="dot" aria-hidden="true"></i></button>
+</nav>
+
+<script>
+/* ==== viz.js ==== */
+/* 圖解動畫引擎 viz.js（工坊共用程式；改這裡，再跑 inline.py 灌回 ai-viz-shell.html）
+   繪圖機語彙：方格紙＋五色筆，逐步分鏡＋參數滑桿。兩種互動：改式子＝筆從頭重畫；拉滑桿＝圖即時跟著變、不重播。
+   ① 式子（不用 eval／new Function）② 內建題型（物理由程式算）③ AI 自畫 draw（JSON 圖形清單，不合格的丟掉）④ 畫布、分鏡、滑桿、時間
+   頁面要有這些 id：vtitle、vdesc（外層包一個 .vdesc）、cv（canvas，外層 .vboard）、vcap、vprev、vplay、vnext、vdots、vctrl
+   用法：VZ.init() 一次 → VZ.show(spec,{play|final}) → 回傳 {ok,msg}；VZ.hide()；VZ.prompt(素材,有沒有照片) 給 sample.json 用
+   spec：{kind:'lens'|'refract'|'motion'|'freefall'|'pendulum'|'lever'|'pulley'|'circuit'|'function'|'draw'|'none',title,desc,params,scene}
+   頁面有 window.__typeset(el) 就會拿來排版說明文字裡的 $數學式$（例如 KaTeX）。 */
+const VZ=(()=>{
+const C={p1:'#AE2F29',p2:'#1B4C9E',p3:'#15705A',p4:'#6A3B94',p5:'#A5631A',ink:'#181E16',ink2:'#4B564A',ink3:'#7A8677',line:'#C2CDB6',soft:'#DCE3D3',panel:'#F8FAF4'};
+const PEN=[C.ink,C.p1,C.p2,C.p3,C.p4,C.p5];
+const MONO='"IBM Plex Mono","Roboto Mono",ui-monospace,Menlo,Consolas,monospace',SANS='"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif',SERIF='"Times New Roman","Songti TC","Noto Serif TC",serif';
+const DEG=Math.PI/180,CJK=/[⺀-鿿＀-￯]/;
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>typeof v!=='number'||!isFinite(v)?'—':String(Math.abs(v)<1e-9?0:+v.toFixed(d));
+const clamp=(x,a,b)=>Math.min(Math.max(x,a),b);
+const N=(v,d)=>{if(v==null||v==='')return d;v=typeof v==='string'?parseFloat(v):+v;return isFinite(v)?v:d};
+const nice=x=>{if(!(x>0)||!isFinite(x))return 1;const p=10**Math.floor(Math.log10(x)),m=x/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p};
+const sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+const str=(v,n)=>String(v==null?'':v).slice(0,n);
+
+/* ================= ① 式子：解析成函式（不用 eval／new Function） ================= */
+const EX=(()=>{
+  const F1={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,sqrt:Math.sqrt,abs:Math.abs,exp:Math.exp,ln:Math.log,log:Math.log10,floor:Math.floor,ceil:Math.ceil,round:Math.round,sign:Math.sign,
+    rad:d=>d*DEG,deg:r=>r/DEG,sind:d=>Math.sin(d*DEG),cosd:d=>Math.cos(d*DEG),tand:d=>Math.tan(d*DEG),asind:x=>Math.asin(x)/DEG,acosd:x=>Math.acos(x)/DEG,atand:x=>Math.atan(x)/DEG};
+  const FN={min:Math.min,max:Math.max,atan2:Math.atan2,hypot:Math.hypot,pow:Math.pow,mod:(a,b)=>((a%b)+b)%b,clamp:(x,a,b)=>clamp(x,a,b),if:(c,a,b)=>c?a:b};
+  const CONST={pi:Math.PI,'π':Math.PI,e:Math.E};
+  const NAMES=[...Object.keys(F1),...Object.keys(FN),'pi'].sort((a,b)=>b.length-a.length);
+  const fail=m=>{const e=new Error(m);e.user=true;return e};
+  function lex(src,multi){
+    const s=String(src).replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/²/g,'^2').replace(/³/g,'^3').replace(/\*\*/g,'^').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/≠/g,'!=');
+    const out=[];let i=0;
+    while(i<s.length){
+      const c=s[i],rest=s.slice(i);let m;
+      if(/\s/.test(c)){i++;continue}
+      if((m=/^(\d+\.?\d*|\.\d+)/.exec(rest))){out.push({t:'n',v:parseFloat(m[1])});i+=m[1].length;continue}
+      if(/[A-Za-z_Ͱ-Ͽ]/.test(c)){
+        const w=multi?/^[A-Za-z_Ͱ-Ͽ][A-Za-z0-9_Ͱ-Ͽ]*/.exec(rest)[0]:(NAMES.find(n=>rest.startsWith(n))||c);
+        i+=w.length;out.push(F1[w]||FN[w]?{t:'f',v:w}:(w in CONST)?{t:'c',v:w}:{t:'v',v:w});continue;
+      }
+      const two=s.substr(i,2);
+      if(['<=','>=','==','!=','&&','||'].includes(two)){out.push({t:two});i+=2;continue}
+      if('+-*/^(),<>!'.includes(c)){out.push({t:c});i++;continue}
+      throw fail('看不懂的符號「'+c+'」');
+    }
+    return out;
+  }
+  const BIN={'||':[1,(a,b)=>a||b],'&&':[2,(a,b)=>a&&b],'<':[3,(a,b)=>+(a<b)],'>':[3,(a,b)=>+(a>b)],'<=':[3,(a,b)=>+(a<=b)],'>=':[3,(a,b)=>+(a>=b)],'==':[3,(a,b)=>+(Math.abs(a-b)<1e-9)],'!=':[3,(a,b)=>+(Math.abs(a-b)>=1e-9)],
+    '+':[4,(a,b)=>a+b],'-':[4,(a,b)=>a-b],'*':[5,(a,b)=>a*b],'/':[5,(a,b)=>a/b],'^':[7,Math.pow]};
+  function build(toks){
+    let p=0;const vars=new Set(),peek=()=>toks[p],next=()=>toks[p++];
+    const prim=tk=>tk&&(tk.t==='n'||tk.t==='v'||tk.t==='c'||tk.t==='f'||tk.t==='(');
+    function expr(min){
+      let L=unary();
+      for(;;){
+        const tk=peek();if(!tk)break;
+        let op=tk.t,explicit=true;
+        if(!BIN[op]){if(prim(tk)){op='*';explicit=false}else break}   // 隱含乘法：2x、3(x+1)
+        const [pr,fn]=BIN[op];if(pr<min)break;
+        if(explicit)next();
+        const a=L,b=expr(op==='^'?pr:pr+1);L=e=>fn(a(e),b(e));
+      }
+      return L;
+    }
+    function args(){next();const out=[expr(1)];while(peek()&&peek().t===','){next();out.push(expr(1))}if(!peek()||peek().t!==')')throw fail('少了右括號');next();return out}
+    function unary(){
+      const tk=next();if(!tk)throw fail(p<=1?'請輸入式子':'式子沒寫完');
+      switch(tk.t){
+        case 'n':{const v=tk.v;return()=>v}
+        case 'c':{const v=CONST[tk.v];return()=>v}
+        case 'v':{const k=tk.v;vars.add(k);return e=>{const v=e[k];return typeof v==='number'?v:NaN}}
+        case '(':{const a=expr(1);if(!peek()||peek().t!==')')throw fail('少了右括號');next();return a}
+        case '-':{const a=expr(6);return e=>-a(e)}
+        case '+':return expr(6);
+        case '!':{const a=expr(6);return e=>+!a(e)}
+        case 'f':{const f=F1[tk.v]||FN[tk.v];
+          if(peek()&&peek().t==='('){const as=args();if(F1[tk.v]&&as.length!==1)throw fail(tk.v+' 只能放一個數');const a0=as[0];return as.length===1?e=>f(a0(e)):e=>f(...as.map(a=>a(e)))}
+          const a=expr(5);return e=>f(a(e))}
+      }
+      throw fail('這裡不該出現「'+tk.t+'」');
+    }
+    const fn=expr(1);
+    if(p<toks.length)throw fail('多了「'+(toks[p].v!=null?toks[p].v:toks[p].t)+'」');
+    return {fn,vars:[...vars]};
+  }
+  const cache=new Map();
+  function compile(src,multi=true){
+    const key=(multi?'m:':'f:')+src;if(cache.has(key))return cache.get(key);
+    let r;try{const b=build(lex(src,multi));r={ok:true,fn:b.fn,vars:b.vars}}catch(e){r={ok:false,error:e.user?e.message:'式子有誤',vars:[]}}
+    if(cache.size>800)cache.clear();cache.set(key,r);return r;
+  }
+  const deriv=(f,x,h=1e-4)=>(f(x+h)-f(x-h))/(2*h);
+  /* 零點：相鄰變號就二分；取樣點本身剛好是 0 也要收（工坊雷 2） */
+  function roots(f,a,b,n=800,tol=1e-6){
+    const out=[],h=(b-a)/n,push=r=>{r=Math.abs(r)<1e-12?0:r;if(!out.length||Math.abs(out[out.length-1]-r)>h*.5)out.push(r)};
+    let x0=a,f0=f(a);
+    for(let i=1;i<=n;i++){const x1=a+i*h,f1=f(x1);
+      if(f0===0)push(x0);
+      else if(isFinite(f0)&&isFinite(f1)&&f0*f1<0){let lo=x0,hi=x1,flo=f0;for(let k=0;k<60;k++){const m=(lo+hi)/2,fm=f(m);if(fm===0){lo=hi=m;break}if(flo*fm<0)hi=m;else{lo=m;flo=fm}}const r=(lo+hi)/2;if(Math.abs(f(r))<tol)push(r)}
+      x0=x1;f0=f1}
+    if(f0===0)push(x0);return out;
+  }
+  function extrema(f,a,b){return roots(x=>deriv(f,x),a,b,800,1e-5).map(x=>{const c=deriv(x=>deriv(f,x),x,1e-3);return{x,y:f(x),kind:c<0?'max':c>0?'min':'flat'}}).filter(q=>isFinite(q.y)&&q.kind!=='flat')}
+  function rk4(F,s,t,dt){const add=(k,h)=>s.map((v,i)=>v+h*k[i]);const k1=F(t,s),k2=F(t+dt/2,add(k1,dt/2)),k3=F(t+dt/2,add(k2,dt/2)),k4=F(t+dt,add(k3,dt));return s.map((v,i)=>v+dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]))}
+  return {compile,roots,extrema,rk4,deriv,RESERVED:new Set([...Object.keys(F1),...Object.keys(FN),'pi','e','t','s','step'])};
+})();
+
+/* 文字裡的 {{式子}} 帶入數值 */
+function tpl(s){
+  if(typeof s==='function')return s;
+  s=String(s==null?'':s);if(!s.includes('{{'))return()=>s;
+  const parts=s.split(/\{\{(.{1,80}?)\}\}/).map((x,i)=>{if(i%2===0)return()=>x;const m=/^(.*?)(?::(\d))?$/.exec(x),c=EX.compile(m[1]),d=m[2]?+m[2]:2;return c.ok?e=>fmt(c.fn(e),d):()=>x});
+  return e=>parts.map(f=>f(e)).join('');
+}
+function num(v){
+  if(typeof v==='function')return v;
+  if(typeof v==='number')return isFinite(v)?()=>v:null;
+  if(typeof v==='boolean')return()=>+v;
+  if(typeof v==='string'&&v.trim()){const c=EX.compile(v);return c.ok?c.fn:null}
+  return null;
+}
+function P(name,sym,label,unit,min,max,step,value){
+  value=N(value,min);
+  if(value>max)max=nice(Math.abs(value)*1.5);
+  if(value<min)min=value<0?-nice(Math.abs(value)*1.5):value;
+  return {name,sym,label,unit,min,max,step,value};
+}
+
+/* ================= ② 內建題型：AI 只選題型、填數字，物理由這裡算 ================= */
+const T={};
+
+T.lens={name:'透鏡與面鏡成像',args:'type：convex 凸透鏡｜concave 凹透鏡｜concave_mirror 凹面鏡｜convex_mirror 凸面鏡；f 焦距 cm；u 物距 cm；h 物高 cm',
+build(a){
+  const type=['convex','concave','concave_mirror','convex_mirror'].includes(a.type)?a.type:'convex';
+  const mir=type.endsWith('mirror'),neg=type==='concave'||type==='convex_mirror';
+  const nm={convex:'凸透鏡',concave:'凹透鏡',concave_mirror:'凹面鏡',convex_mirror:'凸面鏡'}[type],dev=mir?'鏡面':'透鏡';
+  const pu=P('u','u','物距','cm',1,60,.5,Math.abs(N(a.u,30))||30),pf=P('f','f','焦距','cm',2,30,.5,Math.abs(N(a.f,10))||10),ph=P('h','h','物高','cm',.5,10,.5,Math.abs(N(a.h,4))||4);
+  // 光路圖縱向放大（直線、交點不受影響），物體和像才看得清楚
+  const fe0=neg?-pf.value:pf.value,d0=pu.value-fe0,hi0=Math.abs(d0)<1e-6?ph.value*4:Math.abs(fe0/d0*ph.value);
+  const Lx=Math.max(pu.value*1.3,pf.value*2.6,10),Hy=Math.max(ph.value*1.9,Math.min(hi0*1.3,ph.value*4)),XO=mir?-Lx*1.1:Lx*1.1;
+  const ext=(x0,y0,x1,y1,X)=>Math.abs(x1-x0)<1e-9?[x0,y0]:[X,y0+(y1-y0)*(X-x0)/(x1-x0)];
+  const derive=e=>{
+    const fe=neg?-e.f:e.f;let d=e.u-fe;if(Math.abs(d)<1e-6)d=1e-6;
+    e.v=e.u*fe/d;e.m=-e.v/e.u;e.hi=e.m*e.h;e.xi=mir?-e.v:e.v;e.real=e.v>0;e.far=Math.abs(e.v)>Lx*30;
+    e.y3=neg?e.h*e.f/(e.f+e.u):(Math.abs(e.f-e.u)<1e-6?NaN:e.h*e.f/(e.f-e.u));
+    [e.h,0,e.y3].forEach((yk,i)=>{const q=ext(0,yk,e.xi,e.hi,XO);e['ox'+(i+1)]=q[0];e['oy'+(i+1)]=q[1]});
+  };
+  const S=[{type:'line',step:1,pen:0,lw:1.2,x1:-Lx*1.1,y1:0,x2:Lx*1.1,y2:0}],a0=Hy*.78,wd=Lx*.035;
+  if(!mir){const pts=[];for(let i=0;i<=20;i++){const y=-a0+2*a0*i/20,q=1-(y/a0)**2;pts.push([type==='convex'?wd*q:wd*(.3+.9*(1-q)),y])}for(let i=20;i>=0;i--)pts.push([-pts[i][0],pts[i][1]]);
+    S.push({type:'poly',step:1,pen:2,lw:1.6,closed:true,fill:true,pts})}
+  else{const c=type==='concave_mirror'?-1:1;S.push({type:'plot',step:1,pen:2,lw:3.2,fx:e=>c*wd*1.5*(e.s/a0)**2,fy:e=>e.s,from:-a0,to:a0})}
+  S.push({type:'text',step:1,pen:2,x:Lx*.05,y:a0*1.08,text:nm,align:'left',size:13});
+  for(const [k,l] of mir?(type==='concave_mirror'?[[-1,'F'],[-2,'C']]:[[1,'F'],[2,'C']]):[[-1,'F'],[1,'F'],[-2,'2F'],[2,'2F']])
+    S.push({type:'dot',step:1,pen:5,x:e=>k*e.f,y:0,label:l,lpos:'below'});
+  S.push({type:'arrow',step:2,pen:1,lw:3,x1:e=>-e.u,y1:0,x2:e=>-e.u,y2:e=>e.h,label:'物體',lpos:'end'});
+  const ray=(k,st)=>{
+    const yk=e=>k===1?e.h:k===2?0:e.y3,ok=e=>isFinite(yk(e))&&Math.abs(yk(e))<Hy*1.6;
+    S.push({type:'arrow',step:st,pen:2,lw:1.8,mid:true,show:ok,x1:e=>-e.u,y1:e=>e.h,x2:0,y2:yk,label:['','①','②','③'][k],lpos:'mid'});
+    S.push({type:'arrow',step:st,pen:2,lw:1.8,mid:true,show:ok,x1:0,y1:yk,x2:e=>e['ox'+k],y2:e=>e['oy'+k]});
+    S.push({type:'line',step:st,pen:2,lw:1.2,dash:true,show:e=>ok(e)&&!e.real&&!e.far,x1:0,y1:yk,x2:e=>e.xi,y2:e=>e.hi});
+  };
+  ray(1,3);ray(2,4);ray(3,5);
+  S.push({type:'arrow',step:6,pen:4,lw:3,show:e=>!e.far,dash:e=>!e.real,x1:e=>e.xi,y1:0,x2:e=>e.xi,y2:e=>e.hi,label:e=>e.real?'實像':'虛像',lpos:'end'});
+  const pos=e=>{if(neg)return '';const r=e.u/e.f;return r>2.02?'（在 2 倍焦距外）':r>1.98?'（剛好在 2 倍焦距上）':r>1.01?'（在焦點和 2 倍焦距之間）':r>.99?'（剛好在焦點上）':'（在焦點以內）'};
+  const img=e=>{if(e.far)return '物體在焦點上：光線'+(mir?'反射':'折射')+'後互相平行，不會成像。';
+    const where=mir?(e.real?'鏡前（和物體同側）':'鏡後'):(e.real?'透鏡另一側':'透鏡左側（和物體同側）'),mm=Math.abs(e.m);
+    return (e.real?'光線交會':'光線往回延長（虛線）交會')+'在'+where+' '+fmt(Math.abs(e.v),1)+' cm 處：'+(e.hi<0?'倒立':'正立')+'、'+(mm>1.02?'放大':mm<.98?'縮小':'等大')+'的'+(e.real?'實像（紙屏接得到）':'虛像（紙屏接不到）')+'。'};
+  return {title:nm+'成像',views:[{x0:-Lx*1.1,x1:Lx*1.1,y0:-Hy,y1:Hy,ratio:.64}],params:[pu,pf,ph],shapes:S,derive,lets:[],steps:[
+    {title:'主軸與'+nm,cap:e=>nm+'的焦距 f = '+fmt(e.f,1)+' cm；'+(mir?'標出焦點 F 和球心 C（2 倍焦距）。':'兩側標出焦點 F 和 2 倍焦距 2F。')},
+    {title:'放上物體',cap:e=>'物體在'+dev+'左方 '+fmt(e.u,1)+' cm，高 '+fmt(e.h,1)+' cm'+pos(e)+'。'},
+    {title:'光線①：平行主軸',cap:mir?(neg?'平行主軸射向凸面鏡，反射後像是從鏡後的焦點射出。':'平行主軸射向凹面鏡，反射後通過焦點 F。'):(neg?'平行主軸射入凹透鏡，折射後像是從左側焦點散開。':'平行主軸射入，折射後通過另一側的焦點 F。')},
+    {title:mir?'光線②：射向鏡心':'光線②：通過光心',cap:mir?'射向鏡面中心的光線，入射角等於反射角。':'通過透鏡中心（光心）的光線，方向不變、直直穿過。'},
+    {title:'光線③：通過焦點',cap:(neg?'朝著另一側焦點射去的光線，':'通過（或沿著）焦點方向的光線，')+(mir?'反射後平行主軸。':'折射後平行主軸射出。')},
+    {title:'找出像',cap:img}]};
+}};
+
+T.refract={name:'光的反射與折射',args:'theta 入射角（度）；n1 上方介質折射率；n2 下方介質折射率（空氣 1、水 1.33、玻璃 1.5）',
+build(a){
+  const pt=P('theta','θ₁','入射角','°',0,89,1,clamp(N(a.theta,40),0,89)),p1=P('n1','n₁','介質 1','',1,2.5,.01,N(a.n1,1)),p2=P('n2','n₂','介質 2','',1,2.5,.01,N(a.n2,1.33)),R=8;
+  const derive=e=>{e.s2=e.n1*Math.sin(e.theta*DEG)/e.n2;e.tir=e.s2>1;e.th2=e.tir?NaN:Math.asin(e.s2)/DEG};
+  const sin=e=>Math.sin(e.theta*DEG),cos=e=>Math.cos(e.theta*DEG);
+  return {title:'光的反射與折射',views:[{x0:-10,x1:10,y0:-8.5,y1:8.5,eq:true}],params:[pt,p1,p2],derive,lets:[],shapes:[
+    {type:'rect',step:1,pen:2,fill:true,stroke:false,x:-10,y:-8.5,w:20,h:8.5},
+    {type:'line',step:1,pen:0,lw:1.6,x1:-10,y1:0,x2:10,y2:0},
+    {type:'line',step:1,pen:0,lw:1.2,dash:true,x1:0,y1:-7.6,x2:0,y2:7.6,label:'法線',lpos:'end'},
+    {type:'text',step:1,pen:0,x:-9.6,y:7.6,text:e=>'介質 1（n = '+fmt(e.n1)+'）',align:'left',size:13},
+    {type:'text',step:1,pen:2,x:-9.6,y:-7.7,text:e=>'介質 2（n = '+fmt(e.n2)+'）',align:'left',size:13},
+    {type:'arrow',step:2,pen:1,lw:2.4,mid:true,x1:e=>-R*sin(e),y1:e=>R*cos(e),x2:0,y2:0,label:'入射光',lpos:'start'},
+    {type:'arc',step:2,pen:1,lw:1.6,x:0,y:0,r:2.2,a1:90,a2:e=>90+e.theta,label:e=>'θ₁ = '+fmt(e.theta,0)+'°'},
+    {type:'arrow',step:3,pen:2,lw:2.4,mid:true,x1:0,y1:0,x2:e=>R*sin(e),y2:e=>R*cos(e),label:'反射光',lpos:'end'},
+    {type:'arc',step:3,pen:2,lw:1.6,x:0,y:0,r:3.1,a1:e=>90-e.theta,a2:90,label:e=>fmt(e.theta,0)+'°'},
+    {type:'arrow',step:4,pen:3,lw:2.4,mid:true,show:e=>!e.tir,x1:0,y1:0,x2:e=>R*Math.sin(e.th2*DEG),y2:e=>-R*Math.cos(e.th2*DEG),label:'折射光',lpos:'end'},
+    {type:'arc',step:4,pen:3,lw:1.6,show:e=>!e.tir,x:0,y:0,r:2.2,a1:270,a2:e=>270+e.th2,label:e=>'θ₂ = '+fmt(e.th2,0)+'°'},
+    {type:'text',step:4,pen:1,show:e=>e.tir,x:1,y:-3,text:'全反射：沒有折射光',align:'left',size:14},
+    {type:'line',step:5,pen:5,lw:1.4,dash:true,show:e=>!e.tir,x1:0,y1:0,x2:e=>R*.85*sin(e),y2:e=>-R*.85*cos(e),label:'不偏折的話',lpos:'end'}],
+  steps:[
+    {title:'界面與法線',cap:'上方是介質 1、下方是介質 2；虛線是和界面垂直的法線，角度都從法線量起。'},
+    {title:'入射光',cap:e=>'光從左上方射到界面，入射角 θ₁ = '+fmt(e.theta,0)+'°。'},
+    {title:'反射光',cap:e=>'反射角 = 入射角 = '+fmt(e.theta,0)+'°，入射光和反射光分在法線兩側。'},
+    {title:'折射光',cap:e=>e.tir?'入射角太大，光全部反射回來（全反射），沒有折射光。':'進入介質 2 的折射角 θ₂ = '+fmt(e.th2,0)+'°：'+(e.n2>e.n1?'n 變大，光偏向法線。':e.n2<e.n1?'n 變小，光偏離法線。':'n 一樣，光不偏折。')},
+    {title:'和直線比一比',cap:e=>e.tir?'把入射角調小，就會再看到折射光。':'褐色虛線是「不偏折」的路線；拉 n₂ 滑桿：n₂ 越大，折射光越靠近法線。'}]};
+}};
+
+T.motion={name:'直線運動（等速、等加速度）',args:'x0 起點位置 m；v0 初速度 m/s（向右為正）；a 加速度 m/s²；T 觀察時間 s；obj 物體名稱（如「車」）',
+build(a){
+  const pv=P('v0','v₀','初速度','m/s',-10,10,.5,N(a.v0,2)),pa=P('a','a','加速度','m/s²',-5,5,.1,N(a.a,1)),pT=P('T','T','時間','s',1,15,.5,clamp(N(a.T,5),.5,60));
+  const x0=N(a.x0,0),obj=str(a.obj||'物體',6),X=(e,s)=>x0+e.v0*s+.5*e.a*s*s,V=(e,s)=>e.v0+e.a*s;
+  const derive=e=>{
+    const ss=[0,e.T];if(e.a!==0){const sv=-e.v0/e.a;if(sv>0&&sv<e.T)ss.push(sv)}
+    const xs=ss.map(s=>X(e,s));e.xmin=Math.min(...xs);e.xmax=Math.max(...xs);
+    e.vmin=Math.min(V(e,0),V(e,e.T),0);e.vmax=Math.max(V(e,0),V(e,e.T),0);
+    e.span=Math.max(e.xmax-e.xmin,1);e.pad=e.span*.14;e.vpad=Math.max(.5,(e.vmax-e.vmin)*.12);
+    e.tt=Math.min(e.t,e.T);e.xt=X(e,e.tt);e.vt=V(e,e.tt);e.dx=X(e,e.T)-x0;e.kv=e.span*.2/Math.max(Math.abs(e.vmin),Math.abs(e.vmax),.1);
+  };
+  return {title:'直線運動',relayout:true,derive,lets:[],params:[pv,pa,pT],time:{from:3,max:e=>e.T,loop:true},
+  views:[{x0:e=>e.xmin-e.pad,x1:e=>e.xmax+e.pad,y0:-1.2,y1:2.05,ratio:.38,axes:'x',xl:'x (m)'},
+    {x0:0,x1:e=>e.T,y0:e=>e.xmin-e.pad,y1:e=>e.xmax+e.pad,ratio:.5,axes:'xy',grid:true,xl:'t (s)',yl:'x (m)',title:'x-t 圖',step:4},
+    {x0:0,x1:e=>e.T,y0:e=>e.vmin-e.vpad,y1:e=>e.vmax+e.vpad,ratio:.5,axes:'xy',grid:true,xl:'t (s)',yl:'v (m/s)',title:'v-t 圖',step:5}],
+  shapes:[
+    {type:'dot',step:1,pen:5,x:x0,y:0,label:'起點',lpos:'below'},
+    {type:'rect',step:1,pen:1,fill:true,x:e=>e.xt-e.span*.035,y:.05,w:e=>e.span*.07,h:.6},
+    {type:'text',step:1,pen:1,x:e=>e.xt,y:.95,text:obj,align:'center',size:13},
+    {type:'arrow',step:2,pen:2,lw:2.6,show:e=>Math.abs(e.vt)>1e-6,x1:e=>e.xt,y1:1.3,x2:e=>e.xt+e.kv*e.vt,y2:1.3,label:e=>'v = '+fmt(e.vt,1)+' m/s',lpos:'end'},
+    {type:'dots',step:3,pen:1,fx:e=>X(e,e.s),fy:-.78,from:0,to:e=>e.tt,every:1},
+    {type:'plot',step:4,pen:1,vi:1,fx:e=>e.s,fy:e=>X(e,e.s),from:0,to:e=>e.tt},
+    {type:'dot',step:4,pen:1,vi:1,x:e=>e.tt,y:e=>e.xt},
+    {type:'plot',step:5,pen:2,vi:2,fx:e=>e.s,fy:e=>V(e,e.s),from:0,to:e=>e.tt},
+    {type:'dot',step:5,pen:2,vi:2,x:e=>e.tt,y:e=>e.vt},
+    {type:'poly',step:6,pen:3,vi:2,fill:true,stroke:false,pts:e=>{const o=[[0,0]];for(let i=0;i<=40;i++){const s=e.tt*i/40;o.push([s,V(e,s)])}o.push([e.tt,0]);return o}}],
+  steps:[
+    {title:'情境與正方向',cap:'物體在一直線上運動，取向右為正，起點 x₀ = '+fmt(x0)+' m。'},
+    {title:'初速度與加速度',cap:e=>'初速度 v₀ = '+fmt(e.v0)+' m/s，加速度 a = '+fmt(e.a)+' m/s²；藍色箭頭是速度。'},
+    {title:'開始運動',cap:e=>'紅點是每 1 秒的位置：'+(e.a===0?'間隔都一樣（等速）。':e.a*e.v0>=0?'間隔越來越大（加速）。':'間隔越來越小（減速），速度變 0 之後會往回走。')},
+    {title:'x-t 圖',cap:e=>'位置隨時間的圖：'+(e.a===0?'等速運動是一條斜直線，斜率就是速度。':'等加速度運動是一條曲線（拋物線）。')},
+    {title:'v-t 圖',cap:e=>'速度隨時間是一條直線，斜率就是加速度 '+fmt(e.a)+' m/s²。'},
+    {title:'面積＝位移',cap:e=>'v-t 圖下的綠色面積就是位移：0～'+fmt(e.T)+' 秒共 '+fmt(e.dx,1)+' m，和 x-t 圖的位置變化一樣。'}]};
+}};
+
+T.freefall={name:'鉛直方向運動（自由落體、上拋、下拋）',args:'h 起始高度 m；v0 初速度 m/s（向上為正、向下為負，放手為 0）；g 重力加速度 m/s²（預設 9.8）',
+build(a){
+  const ph=P('h','h','高度','m',0,100,.5,Math.max(0,N(a.h,20))),pv=P('v0','v₀','初速度','m/s',-20,30,.5,N(a.v0,0)),pg=P('g','g','重力加速度','m/s²',1,20,.1,N(a.g,9.8));
+  const Y=(e,s)=>e.h+e.v0*s-.5*e.g*s*s,V=(e,s)=>e.v0-e.g*s;
+  const derive=e=>{
+    e.tl=(e.v0+Math.sqrt(e.v0*e.v0+2*e.g*e.h))/e.g;if(!(e.tl>.05))e.tl=.05;
+    e.ym=e.h+(e.v0>0?e.v0*e.v0/(2*e.g):0);e.Ym=Math.max(e.ym,1);e.r=.032*e.Ym;
+    e.tt=Math.min(e.t,e.tl);e.yt=Math.max(0,Y(e,e.tt));e.vt=V(e,e.tt);e.vl=V(e,e.tl);
+    e.kv=e.Ym*.22/Math.max(Math.abs(e.v0),Math.abs(e.vl),.1);
+  };
+  return {title:'鉛直方向的運動',relayout:true,derive,lets:[],params:[ph,pv,pg],time:{from:4,max:e=>e.tl+.5,loop:true},
+  views:[{x0:e=>-.62*e.Ym,x1:e=>.62*e.Ym,y0:e=>-.1*e.Ym,y1:e=>1.14*e.Ym,eq:true,maxR:1.3},
+    {x0:0,x1:e=>e.tl*1.04,y0:e=>Math.min(e.vl,0)*1.15-.5,y1:e=>Math.max(e.v0,0)*1.15+.5,ratio:.46,axes:'xy',grid:true,xl:'t (s)',yl:'v (m/s)',title:'v-t 圖',step:5}],
+  shapes:[
+    {type:'line',step:1,pen:0,lw:2.4,x1:e=>-.6*e.Ym,y1:0,x2:e=>.6*e.Ym,y2:0,label:'地面',lpos:'start'},
+    {type:'line',step:1,pen:5,lw:1.2,x1:e=>.36*e.Ym,y1:0,x2:e=>.36*e.Ym,y2:e=>e.h,label:e=>'h = '+fmt(e.h,1)+' m',lpos:'mid'},
+    {type:'circle',step:1,pen:1,fill:true,x:0,y:e=>e.yt+e.r,r:e=>e.r},
+    {type:'arrow',step:2,pen:1,lw:2.4,x1:0,y1:e=>e.yt+e.r,x2:0,y2:e=>e.yt+e.r-.16*e.Ym,label:'mg',lpos:'end'},
+    {type:'arrow',step:4,pen:2,lw:2.2,show:e=>Math.abs(e.vt)>.05,x1:e=>.09*e.Ym,y1:e=>e.yt+e.r,x2:e=>.09*e.Ym,y2:e=>e.yt+e.r+e.kv*e.vt,label:'v',lpos:'end'},
+    {type:'dots',step:4,pen:1,fx:e=>-.32*e.Ym,fy:e=>Math.max(0,Y(e,e.s))+e.r,from:0,to:e=>e.tt,every:e=>e.tl/8},
+    {type:'text',step:4,pen:1,x:e=>-.32*e.Ym,y:e=>1.07*e.Ym,text:'每隔相同時間',align:'center',size:12},
+    {type:'plot',step:5,pen:2,vi:1,fx:e=>e.s,fy:e=>V(e,e.s),from:0,to:e=>e.tt},
+    {type:'dot',step:5,pen:2,vi:1,x:e=>e.tt,y:e=>e.vt},
+    {type:'text',step:6,pen:4,x:e=>.6*e.Ym,y:e=>.9*e.Ym,text:e=>'落地 '+fmt(e.tl,2)+' s，'+fmt(Math.abs(e.vl),1)+' m/s',align:'right',size:13}],
+  steps:[
+    {title:'情境與座標',cap:e=>'球在離地 '+fmt(e.h,1)+' m 的地方'+(e.v0>0?'往上拋':e.v0<0?'往下丟':'放手')+'；取向上為正，地面是 0。'},
+    {title:'受力圖',cap:'不計空氣阻力，球只受重力 mg，方向向下。'},
+    {title:'加速度',cap:e=>'所以加速度是 −g = −'+fmt(e.g,1)+' m/s²：每過 1 秒，向下的速度多 '+fmt(e.g,1)+' m/s。'},
+    {title:'放手',cap:e=>(e.v0>0?'球先往上、越來越慢，到最高點 '+fmt(e.ym,1)+' m 再落下。':'球往下落，越落越快。')+'左邊是每隔相同時間的位置，間隔越來越大。'},
+    {title:'v-t 圖',cap:e=>'速度隨時間是一條往下斜的直線，斜率是 −'+fmt(e.g,1)+' m/s²。'},
+    {title:'落地',cap:e=>'經過 '+fmt(e.tl,2)+' 秒落地，落地速度 '+fmt(Math.abs(e.vl),1)+' m/s（向下）。'}]};
+}};
+
+T.pendulum={name:'單擺與力學能守恆',args:'L 擺長 m；theta0 擺角（度）；m 質量 kg；g m/s²',
+build(a){
+  const pL=P('L','L','擺長','m',.2,3,.05,Math.max(.05,N(a.L,1))),pth=P('theta0','θ₀','擺角','°',5,80,1,clamp(N(a.theta0,30),2,85)),pm=P('m','m','質量','kg',.1,5,.1,Math.max(.01,N(a.m,1))),pg=P('g','g','重力加速度','m/s²',1,20,.1,N(a.g,9.8));
+  let key='',tab=null;
+  const sim=e=>{const k=e.L+'|'+e.theta0+'|'+e.g;if(k===key)return tab;key=k;   // RK4 積分（不用 Euler）
+    const T0=2*Math.PI*Math.sqrt(e.L/e.g),th0=e.theta0*DEG,D=2*T0*(1+th0*th0/16),n=Math.min(6000,Math.ceil(D/.002)),dt=D/n;
+    const th=new Float64Array(n+1),om=new Float64Array(n+1),F=(_,q)=>[q[1],-(e.g/e.L)*Math.sin(q[0])];let s=[th0,0],Tp=NaN;th[0]=th0;
+    for(let i=1;i<=n;i++){s=EX.rk4(F,s,(i-1)*dt,dt);th[i]=s[0];om[i]=s[1];if(isNaN(Tp)&&i>2&&om[i-1]>0&&om[i]<=0)Tp=(i-1+om[i-1]/(om[i-1]-om[i]))*dt}
+    return tab={th,om,dt,n,D,Tp}};
+  const at=(tb,s,arr)=>{const x=clamp(s/tb.dt,0,tb.n),i=Math.floor(x),f=x-i;return i>=tb.n?arr[tb.n]:arr[i]*(1-f)+arr[i+1]*f};
+  const derive=e=>{const tb=sim(e);e._tb=tb;e.D=tb.D;e.Tp=tb.Tp;e.Ts=2*Math.PI*Math.sqrt(e.L/e.g);
+    const tt=e.t%tb.D;e.th=at(tb,tt,tb.th);e.om=at(tb,tt,tb.om);e.bx=e.L*Math.sin(e.th);e.by=-e.L*Math.cos(e.th);
+    e.E0=e.m*e.g*e.L*(1-Math.cos(e.theta0*DEG));e.PE=e.m*e.g*e.L*(1-Math.cos(e.th));e.KE=.5*e.m*(e.L*e.om)**2;
+    e.k=1.05*e.L/Math.max(e.E0,1e-9);e.vmax=Math.max(1e-9,Math.sqrt(2*e.g*e.L*(1-Math.cos(e.theta0*DEG))));e.Tr=Math.cos(e.th)+e.L*e.om*e.om/e.g};
+  const PEs=(e,s)=>e.m*e.g*e.L*(1-Math.cos(at(e._tb,s,e._tb.th))),KEs=(e,s)=>.5*e.m*(e.L*at(e._tb,s,e._tb.om))**2;
+  return {title:'單擺',relayout:true,derive,lets:[],params:[pL,pth,pm,pg],time:{from:3,max:e=>e.D,loop:true},
+  views:[{x0:e=>-1.3*e.L,x1:e=>1.62*e.L,y0:e=>-1.52*e.L,y1:e=>.22*e.L,eq:true},
+    {x0:0,x1:e=>e.D,y0:0,y1:e=>e.E0*1.3,ratio:.44,axes:'xy',grid:true,xl:'t (s)',yl:'能量 (J)',title:'能量隨時間',step:5}],
+  shapes:[
+    {type:'line',step:1,pen:0,lw:2.4,x1:e=>-.35*e.L,y1:0,x2:e=>.35*e.L,y2:0},
+    {type:'line',step:1,pen:0,lw:1,dash:true,x1:0,y1:0,x2:0,y2:e=>-1.12*e.L},
+    {type:'arc',step:1,pen:5,lw:1.2,dash:true,x:0,y:0,r:e=>e.L,a1:e=>-90-e.theta0,a2:e=>-90+e.theta0},
+    {type:'line',step:1,pen:0,lw:1.6,x1:0,y1:0,x2:e=>e.bx,y2:e=>e.by,label:e=>'L = '+fmt(e.L)+' m',lpos:'mid'},
+    {type:'circle',step:1,pen:1,fill:true,x:e=>e.bx,y:e=>e.by,r:e=>.055*e.L},
+    {type:'arc',step:1,pen:4,lw:1.6,show:e=>e.step<3,x:0,y:0,r:e=>.3*e.L,a1:-90,a2:e=>-90+e.theta0,label:e=>'θ₀ = '+fmt(e.theta0,0)+'°'},
+    {type:'arrow',step:2,pen:1,lw:2.2,x1:e=>e.bx,y1:e=>e.by,x2:e=>e.bx,y2:e=>e.by-.36*e.L,label:'mg',lpos:'end'},
+    {type:'arrow',step:2,pen:2,lw:2.2,x1:e=>e.bx,y1:e=>e.by,x2:e=>e.bx-.36*e.L*Math.sin(e.th)*e.Tr,y2:e=>e.by+.36*e.L*Math.cos(e.th)*e.Tr,label:'T',lpos:'end'},
+    {type:'arrow',step:2,pen:2,lw:1.6,dash:true,show:e=>e.step===2&&Math.abs(e.th)>.02,x1:e=>e.bx,y1:e=>e.by,x2:e=>e.bx-.36*e.L*Math.sin(e.th)*Math.cos(e.th),y2:e=>e.by-.36*e.L*Math.sin(e.th)**2,label:'拉回中間的分力',lpos:'end'},
+    {type:'arrow',step:3,pen:2,lw:2.4,show:e=>Math.abs(e.om*e.L)>.03*e.vmax,x1:e=>e.bx,y1:e=>e.by,x2:e=>e.bx+.4*e.L*(e.L*e.om/e.vmax)*Math.cos(e.th),y2:e=>e.by+.4*e.L*(e.L*e.om/e.vmax)*Math.sin(e.th),label:'v',lpos:'end'},
+    {type:'rect',step:4,pen:5,fill:true,x:e=>1.08*e.L,y:e=>-1.36*e.L,w:e=>.16*e.L,h:e=>e.PE*e.k},
+    {type:'rect',step:4,pen:3,fill:true,x:e=>1.34*e.L,y:e=>-1.36*e.L,w:e=>.16*e.L,h:e=>e.KE*e.k},
+    {type:'line',step:4,pen:0,lw:1.2,dash:true,x1:e=>1.02*e.L,y1:e=>-1.36*e.L+e.E0*e.k,x2:e=>1.56*e.L,y2:e=>-1.36*e.L+e.E0*e.k,label:'總能量',lpos:'mid'},
+    {type:'text',step:4,pen:5,x:e=>1.16*e.L,y:e=>-1.45*e.L,text:'位能',align:'center',size:12},
+    {type:'text',step:4,pen:3,x:e=>1.42*e.L,y:e=>-1.45*e.L,text:'動能',align:'center',size:12},
+    {type:'plot',step:5,pen:5,vi:1,n:220,fx:e=>e.s,fy:e=>PEs(e,e.s),from:0,to:e=>e.t%e.D},
+    {type:'plot',step:5,pen:3,vi:1,n:220,fx:e=>e.s,fy:e=>KEs(e,e.s),from:0,to:e=>e.t%e.D},
+    {type:'plot',step:5,pen:0,vi:1,n:220,lw:2.6,fx:e=>e.s,fy:e=>PEs(e,e.s)+KEs(e,e.s),from:0,to:e=>e.t%e.D,label:'總能量'},
+    {type:'text',step:6,pen:4,x:e=>-1.24*e.L,y:e=>.1*e.L,text:e=>'週期 T ≈ '+fmt(e.Tp,2)+' s',align:'left',size:14}],
+  steps:[
+    {title:'情境',cap:e=>'擺長 L = '+fmt(e.L)+' m 的單擺，從擺角 θ₀ = '+fmt(e.theta0,0)+'° 放手；虛線弧是擺動的範圍。'},
+    {title:'受力圖',cap:'擺錘受重力 mg（向下）和繩子張力 T（沿繩子指向支點）；藍色虛線是把它拉回中間的分力。'},
+    {title:'放手擺動',cap:'擺錘來回擺動：在最低點最快（藍色箭頭最長），兩端的瞬間停住。'},
+    {title:'能量條',cap:'越高位能越大、越快動能越大：位能和動能一直在互換。'},
+    {title:'守恆檢核',cap:'黑線是總能量（位能＋動能），是一條水平線：不計摩擦時力學能守恆。'},
+    {title:'週期',cap:e=>'來回一次約 '+fmt(e.Tp,2)+' 秒（小角度公式 2π√(L/g) = '+fmt(e.Ts,2)+' 秒）；擺長越長越慢，和質量無關。'}]};
+}};
+
+T.lever={name:'槓桿',args:'type：1 支點在中間｜2 抗力在中間｜3 施力在中間；W 抗力（重物）N；dW 抗力臂 m；F 施力 N；dF 施力臂 m',
+build(a){
+  const type=[1,2,3].includes(+a.type)?+a.type:1;
+  const pF=P('F','F','施力','N',1,100,1,N(a.F,15)),pdF=P('dF','d₁','施力臂','m',.1,3,.05,N(a.dF,1)),pW=P('W','W','抗力','N',1,100,1,N(a.W,30)),pdW=P('dW','d₂','抗力臂','m',.1,3,.05,N(a.dW,.5));
+  const derive=e=>{
+    e.M=Math.max(e.dF,e.dW);e.tF=e.F*e.dF;e.tW=e.W*e.dW;const d=e.tF-e.tW;e.bal=Math.abs(d)<=Math.max(e.tF,e.tW)*.005;
+    e.phi=(e.bal?0:Math.sign(d)*(type===1?-1:1))*10*DEG*(e.step>=5?sm(e.t/1.2):0);e.cs=Math.cos(e.phi);e.sn=Math.sin(e.phi);
+    e.xW=type===1?-e.dW:e.dW;e.xF=e.dF;e.pWx=e.xW*e.cs;e.pWy=e.xW*e.sn;e.pFx=e.xF*e.cs;e.pFy=e.xF*e.sn;
+    e.xl=type===1?-e.M*1.15:-e.M*.12;e.xr=e.M*1.15;e.kf=.3*e.M/Math.max(e.F,e.W);e.kt=.9*e.M/Math.max(e.tF,e.tW,1e-9)};
+  const up=type!==1,lW=type===2?'midR':'midL',lF=type===3?'midR':'midL';
+  return {title:'槓桿',relayout:true,derive,lets:[],params:[pF,pdF,pW,pdW],time:{from:5,max:1.4,loop:false},
+  views:[{x0:e=>e.xl-.22*e.M,x1:e=>e.xr+.22*e.M,y0:e=>-.6*e.M,y1:e=>1.02*e.M,eq:true}],
+  shapes:[
+    {type:'poly',step:1,pen:0,fill:true,closed:true,pts:e=>[[0,0],[-.08*e.M,-.16*e.M],[.08*e.M,-.16*e.M]]},
+    {type:'line',step:1,pen:0,lw:6,x1:e=>e.xl*e.cs,y1:e=>e.xl*e.sn,x2:e=>e.xr*e.cs,y2:e=>e.xr*e.sn},
+    {type:'text',step:1,pen:0,x:0,y:e=>-.22*e.M,text:'支點',align:'center',size:12},
+    {type:'rect',step:2,pen:1,fill:true,x:e=>e.pWx-.09*e.M,y:e=>e.pWy+.03*e.M,w:e=>.18*e.M,h:e=>.14*e.M},
+    {type:'arrow',step:2,pen:1,lw:2.4,x1:e=>e.pWx,y1:e=>e.pWy,x2:e=>e.pWx,y2:e=>e.pWy-e.kf*e.W,label:e=>'W = '+fmt(e.W,1)+' N',lpos:lW},
+    {type:'line',step:2,pen:5,lw:1.2,x1:0,y1:e=>-.36*e.M,x2:e=>e.xW,y2:e=>-.36*e.M,label:e=>'抗力臂 '+fmt(e.dW)+' m',lpos:'mid'},
+    {type:'arrow',step:3,pen:2,lw:2.4,x1:e=>e.pFx,y1:e=>up?e.pFy:e.pFy+e.kf*e.F,x2:e=>e.pFx,y2:e=>up?e.pFy+e.kf*e.F:e.pFy,label:e=>'F = '+fmt(e.F,1)+' N',lpos:lF},
+    {type:'line',step:3,pen:5,lw:1.2,x1:0,y1:e=>-.5*e.M,x2:e=>e.xF,y2:e=>-.5*e.M,label:e=>'施力臂 '+fmt(e.dF)+' m',lpos:'mid'},
+    {type:'rect',step:4,pen:2,fill:true,x:e=>e.xl-.1*e.M,y:e=>.8*e.M,w:e=>e.kt*e.tF,h:e=>.07*e.M},
+    {type:'text',step:4,pen:2,x:e=>e.xl-.1*e.M,y:e=>.93*e.M,text:e=>'F × d₁ = '+fmt(e.tF,1)+' N·m',align:'left',size:12},
+    {type:'rect',step:4,pen:1,fill:true,x:e=>e.xl-.1*e.M,y:e=>.54*e.M,w:e=>e.kt*e.tW,h:e=>.07*e.M},
+    {type:'text',step:4,pen:1,x:e=>e.xl-.1*e.M,y:e=>.67*e.M,text:e=>'W × d₂ = '+fmt(e.tW,1)+' N·m',align:'left',size:12}],
+  steps:[
+    {title:'槓桿與支點',cap:'橫桿繞著支點轉動。'+['','第一類槓桿：支點在中間（像翹翹板）。','第二類槓桿：抗力在中間（像開瓶器）。','第三類槓桿：施力在中間（像鑷子）。'][type]},
+    {title:'抗力與抗力臂',cap:e=>'重物（抗力）W = '+fmt(e.W,1)+' N，離支點 '+fmt(e.dW)+' m，這段距離叫抗力臂。'},
+    {title:'施力與施力臂',cap:e=>'施力 F = '+fmt(e.F,1)+' N，離支點 '+fmt(e.dF)+' m，這段距離叫施力臂。'},
+    {title:'比較力矩',cap:e=>'力矩 = 力 × 力臂：施力那邊 '+fmt(e.tF,1)+' N·m，抗力那邊 '+fmt(e.tW,1)+' N·m。'},
+    {title:'結果',cap:e=>e.bal?'兩邊力矩相等，槓桿保持平衡。':(e.tF>e.tW?'施力的力矩比較大，槓桿往施力那邊轉。':'抗力的力矩比較大，槓桿往重物那邊轉。')+'要平衡，F 要剛好 '+fmt(e.tW/e.dF,1)+' N。'},
+    {title:'省力還是費力',cap:e=>e.dF>e.dW*1.001?'施力臂比抗力臂長 → 省力（但手要移動比較長的距離）。':e.dF<e.dW*.999?'施力臂比抗力臂短 → 費力，但移動的距離短、比較快。':'兩邊力臂一樣長 → 不省力也不費力。'}]};
+}};
+
+T.pulley={name:'滑輪',args:'n 動滑輪數（0 只有定滑輪｜1 一個動滑輪）；W 重物重量 N；d 手拉繩子的距離 m',
+build(a){
+  const pW=P('W','W','重量','N',1,200,1,N(a.W,40)),pd=P('d','d','拉的距離','m',.2,3,.1,N(a.d!=null?a.d:a.s,1)),pn=P('n','n','動滑輪數','個',0,1,1,N(a.n,1)>=.5?1:0);
+  const derive=e=>{e.nn=e.n>=.5?1:0;e.Fp=e.W/(e.nn?2:1);e.k=2.4/Math.max(e.d,.5);e.pull=e.d*(e.step>=4?sm(e.t/2.2):0);e.lift=e.pull/(e.nn?2:1);e.rise=e.d/(e.nn?2:1);e.kf=1.5/Math.max(e.W,1);
+    e.yL=5+e.lift*e.k;e.yH=5-e.pull*e.k;e.yM=5.6+e.lift*e.k};
+  const n0=e=>e.nn===0,n1=e=>e.nn===1,tz='T = ';
+  return {title:'滑輪',derive,lets:[],params:[pW,pd,pn],time:{from:4,max:2.6,loop:false},
+  views:[{x0:-4.6,x1:4.6,y0:-.4,y1:11.2,eq:true,maxR:1.35}],
+  shapes:[
+    {type:'line',step:1,pen:0,lw:3,x1:-4.2,y1:10.6,x2:4.2,y2:10.6,label:'天花板',lpos:'start'},
+    // 定滑輪（n=0）
+    {type:'line',step:1,pen:0,lw:2,show:n0,x1:0,y1:10.6,x2:0,y2:9},
+    {type:'circle',step:1,pen:2,lw:2.2,show:n0,x:0,y:9,r:.8,label:'定滑輪'},
+    {type:'arc',step:1,pen:0,lw:1.8,show:n0,x:0,y:9,r:.8,a1:0,a2:180},
+    {type:'line',step:1,pen:0,lw:1.8,show:n0,x1:-.8,y1:9,x2:-.8,y2:e=>e.yL},
+    {type:'line',step:1,pen:0,lw:1.8,show:n0,x1:.8,y1:9,x2:.8,y2:e=>e.yH},
+    {type:'rect',step:1,pen:1,fill:true,show:n0,x:-1.6,y:e=>e.yL-1.4,w:1.6,h:1.4},
+    {type:'circle',step:1,pen:5,fill:true,show:n0,x:.8,y:e=>e.yH-.28,r:.28,label:'手'},
+    // 一個動滑輪（n=1）：左段固定在天花板，繞過動滑輪，再繞過定滑輪到手
+    {type:'line',step:1,pen:0,lw:2,show:n1,x1:.6,y1:10.6,x2:.6,y2:9.2},
+    {type:'circle',step:1,pen:2,lw:2.2,show:n1,x:.6,y:9.2,r:.7,label:'定滑輪'},
+    {type:'arc',step:1,pen:0,lw:1.8,show:n1,x:.6,y:9.2,r:.7,a1:0,a2:180},
+    {type:'line',step:1,pen:0,lw:1.8,show:n1,x1:-1.5,y1:10.6,x2:-1.5,y2:e=>e.yM},
+    {type:'circle',step:1,pen:2,lw:2.2,show:n1,x:-.8,y:e=>e.yM,r:.7},
+    {type:'text',step:1,pen:2,show:n1,x:-2.3,y:e=>e.yM,text:'動滑輪',align:'right',size:12},
+    {type:'arc',step:1,pen:0,lw:1.8,show:n1,x:-.8,y:e=>e.yM,r:.7,a1:180,a2:360},
+    {type:'line',step:1,pen:0,lw:1.8,show:n1,x1:-.1,y1:e=>e.yM,x2:-.1,y2:9.2},
+    {type:'line',step:1,pen:0,lw:1.8,show:n1,x1:1.3,y1:9.2,x2:1.3,y2:e=>e.yH},
+    {type:'line',step:1,pen:0,lw:1.8,show:n1,x1:-.8,y1:e=>e.yM-.7,x2:-.8,y2:e=>e.yM-1.2},
+    {type:'rect',step:1,pen:1,fill:true,show:n1,x:-1.6,y:e=>e.yM-2.6,w:1.6,h:1.4},
+    {type:'circle',step:1,pen:5,fill:true,show:n1,x:1.3,y:e=>e.yH-.28,r:.28,label:'手'},
+    // 力
+    {type:'arrow',step:2,pen:1,lw:2.4,x1:-.8,y1:e=>n0(e)?e.yL-1.4:e.yM-2.6,x2:-.8,y2:e=>(n0(e)?e.yL-1.4:e.yM-2.6)-e.kf*e.W,label:e=>'W = '+fmt(e.W,1)+' N',lpos:'end'},
+    {type:'arrow',step:3,pen:2,lw:2.2,show:n1,x1:-1.5,y1:e=>e.yM,x2:-1.5,y2:e=>e.yM+1.1,label:e=>tz+fmt(e.Fp,1)+' N',lpos:'end'},
+    {type:'arrow',step:3,pen:2,lw:2.2,show:n1,x1:-.1,y1:e=>e.yM,x2:-.1,y2:e=>e.yM+1.1},
+    {type:'arrow',step:3,pen:2,lw:2.2,show:n0,x1:-.8,y1:e=>e.yL,x2:-.8,y2:e=>e.yL+1.1,label:e=>tz+fmt(e.Fp,1)+' N',lpos:'end'},
+    {type:'arrow',step:3,pen:2,lw:2.4,x1:e=>n0(e)?.8:1.3,y1:e=>e.yH-.56,x2:e=>n0(e)?.8:1.3,y2:e=>e.yH-.56-1.1,label:e=>'F = '+fmt(e.Fp,1)+' N',lpos:'end'},
+    // 拉動
+    {type:'line',step:4,pen:5,lw:1.2,dash:true,x1:-2.2,y1:e=>n0(e)?5:4.6,x2:0,y2:e=>n0(e)?5:4.6},
+    {type:'text',step:4,pen:5,x:-2.3,y:e=>(n0(e)?5:4.6)+e.lift*e.k*.5,text:e=>'上升 '+fmt(e.lift,2)+' m',align:'right',size:12},
+    {type:'text',step:4,pen:5,x:e=>n0(e)?1.3:1.8,y:e=>e.yH+.9,text:e=>'拉了 '+fmt(e.pull,2)+' m',align:'left',size:12},
+    {type:'text',step:5,pen:4,x:-4.3,y:1,text:e=>'F×d = '+fmt(e.Fp*e.d,1)+' J ＝ W×h = '+fmt(e.W*e.rise,1)+' J',align:'left',size:13}],
+  steps:[
+    {title:'滑輪組',cap:e=>e.nn?'定滑輪固定不動；動滑輪掛著重物，會跟著重物一起上升。':'只有一個定滑輪：滑輪固定在天花板，只改變拉力的方向。'},
+    {title:'重物',cap:e=>'重物重 W = '+fmt(e.W,1)+' N（不計滑輪和繩子的重量、摩擦）。'},
+    {title:'繩子的張力',cap:e=>e.nn?'動滑輪由兩段繩子往上拉，每段只要出 W ÷ 2 = '+fmt(e.Fp,1)+' N，手的拉力也是 '+fmt(e.Fp,1)+' N。':'同一條繩子張力處處相同，手要出 F = W = '+fmt(e.W,1)+' N。'},
+    {title:'拉動繩子',cap:e=>'手往下拉 '+fmt(e.d,2)+' m，重物上升 '+fmt(e.rise,2)+' m'+(e.nn?'（兩段繩子各縮短一半）。':'。')},
+    {title:'功的檢核',cap:e=>'施力 × 拉的距離 = '+fmt(e.Fp*e.d,1)+' J，重量 × 上升高度 = '+fmt(e.W*e.rise,1)+' J，一樣多：'+(e.nn?'省力就要多拉距離。':'定滑輪不省力，只改變方向。')}]};
+}};
+
+T.circuit={name:'電路（串聯、並聯）',args:'mode：series 串聯｜parallel 並聯｜mixed（R1 串聯後接 R2、R3 並聯）；V 電池電壓 V；R 電阻陣列 Ω，2 或 3 個，例如 [2,4]',
+build(a){
+  const mode=['series','parallel','mixed'].includes(a.mode)?a.mode:'series';
+  let R=(Array.isArray(a.R)?a.R:[a.R1,a.R2,a.R3]).map(x=>N(x,0)).filter(x=>x>0).slice(0,3);
+  if(R.length<2)R=[2,4];if(mode==='mixed'&&R.length<3)R=[R[0],R[1],R[1]];
+  const n=R.length,sub='₁₂₃',ids=[...Array(n).keys()];
+  const pV=P('V','V','電壓','V',1,24,.5,N(a.V,6)),pR=R.map((r,i)=>P('R'+(i+1),'R'+sub[i],'電阻','Ω',1,50,1,r));
+  let I0=null;
+  const derive=e=>{const r=ids.map(i=>e['R'+(i+1)]);let Rt,I,Vs=[],Is=[];
+    if(mode==='series'){Rt=r.reduce((x,y)=>x+y,0);I=e.V/Rt;Is=r.map(()=>I);Vs=r.map(x=>I*x)}
+    else if(mode==='parallel'){Rt=1/r.reduce((x,y)=>x+1/y,0);I=e.V/Rt;Vs=r.map(()=>e.V);Is=r.map(x=>e.V/x)}
+    else{const r23=r[1]*r[2]/(r[1]+r[2]);Rt=r[0]+r23;I=e.V/Rt;Vs=[I*r[0],I*r23,I*r23];Is=[I,Vs[1]/r[1],Vs[2]/r[2]]}
+    e.Rt=Rt;e.I=I;ids.forEach(i=>{e['V'+(i+1)]=Vs[i];e['I'+(i+1)]=Is[i]});if(I0===null)I0=I;e.I0=I0};
+  const zz=(x1,y1,x2,y2)=>{const o=[[x1,y1]],k=8,L=Math.hypot(x2-x1,y2-y1),nx=-(y2-y1)/L,ny=(x2-x1)/L;for(let i=1;i<k;i++){const q=i/k,s=i%2?.3:-.3;o.push([x1+(x2-x1)*q+nx*s,y1+(y2-y1)*q+ny*s])}o.push([x2,y2]);return o};
+  const S=[],W_=(pts)=>S.push({type:'poly',step:1,pen:0,lw:2,pts}),RZ=(i,x1,y1,x2,y2,top)=>{   // top：電阻在上方導線（標籤上下分開），否則在直的支路（標籤放左邊）
+    const cx=(x1+x2)/2,cy=(y1+y2)/2;
+    S.push({type:'poly',step:1,pen:1,lw:2.4,pts:zz(x1,y1,x2,y2)});
+    S.push({type:'text',step:2,pen:1,x:top?cx:cx-.45,y:top?y1+.72:cy+.3,text:e=>'R'+sub[i]+' = '+fmt(e['R'+(i+1)],1)+' Ω',align:top?'center':'right',size:13});
+    S.push({type:'text',step:5,pen:4,x:top?cx:cx-.45,y:top?y1-.72:cy-.35,text:e=>fmt(e['V'+(i+1)])+' V、'+fmt(e['I'+(i+1)])+' A',align:top?'center':'right',size:13})};
+  const B=[1,4.7],Bm=[1,4.1],TOP=7.4,BOT=1;let flows=[];
+  W_([B,[1,TOP]]);W_([Bm,[1,BOT]]);
+  if(mode==='series'){
+    if(n===2){W_([[1,TOP],[3,TOP]]);RZ(0,3,TOP,5,TOP,1);W_([[5,TOP],[7,TOP]]);RZ(1,7,TOP,9,TOP,1);W_([[9,TOP],[11,TOP],[11,BOT],[1,BOT]])}
+    else{W_([[1,TOP],[2.6,TOP]]);RZ(0,2.6,TOP,4.4,TOP,1);W_([[4.4,TOP],[6.2,TOP]]);RZ(1,6.2,TOP,8,TOP,1);W_([[8,TOP],[11,TOP],[11,5.3]]);RZ(2,11,5.3,11,3.1,0);W_([[11,3.1],[11,BOT],[1,BOT]])}
+    flows=[[[B,[1,TOP],[11,TOP],[11,BOT],[1,BOT],Bm],e=>e.I]];
+  }else{
+    const xs=mode==='mixed'?[7.5,11]:n===2?[6.5,10.5]:[5,8,11],first=mode==='mixed'?1:0,xl=xs[xs.length-1];
+    if(mode==='mixed'){W_([[1,TOP],[2.4,TOP]]);RZ(0,2.4,TOP,4.2,TOP,1);W_([[4.2,TOP],[xl,TOP]])}else W_([[1,TOP],[xl,TOP]]);
+    W_([[xl,BOT],[1,BOT]]);
+    xs.forEach((x,j)=>{const i=first+j;W_([[x,TOP],[x,5.3]]);RZ(i,x,5.3,x,3.1,0);W_([[x,3.1],[x,BOT]]);flows.push([[B,[1,TOP],[x,TOP],[x,BOT],[1,BOT],Bm],e=>e['I'+(i+1)]])});
+  }
+  S.push({type:'line',step:1,pen:0,lw:3,x1:.45,y1:B[1],x2:1.55,y2:B[1]},{type:'line',step:1,pen:0,lw:6,x1:.72,y1:Bm[1],x2:1.28,y2:Bm[1]},
+    {type:'text',step:1,pen:0,x:1.75,y:5.05,text:'+',align:'left',size:15},{type:'text',step:2,pen:0,x:1.7,y:4.35,text:e=>fmt(e.V,1)+' V',align:'left',size:13},
+    {type:'text',step:3,pen:4,x:.3,y:.35,text:e=>'R總 = '+fmt(e.Rt)+' Ω，I = '+fmt(e.I)+' A',align:'left',size:13});
+  flows.forEach(([path,cur])=>S.push({type:'flow',step:4,pen:2,path,speed:1.3,spacing:e=>.9*e.I0/Math.max(cur(e),1e-6)}));
+  const chk=e=>mode==='series'?ids.map(i=>fmt(e['V'+(i+1)])).join(' + ')+' = '+fmt(e.V,1)+' V（電池電壓）':mode==='parallel'?ids.map(i=>fmt(e['I'+(i+1)])).join(' + ')+' = '+fmt(e.I)+' A（總電流）':fmt(e.I2)+' + '+fmt(e.I3)+' = '+fmt(e.I)+' A（R₁ 的電流）';
+  S.push({type:'text',step:6,pen:4,x:6,y:-.55,text:chk,align:'center',size:13});
+  return {title:{series:'串聯電路',parallel:'並聯電路',mixed:'串並聯電路'}[mode],derive,lets:[],params:[pV,...pR],time:{from:4,max:1e6,loop:false},
+  views:[{x0:0,x1:12,y0:-1.1,y1:8.6,eq:true}],shapes:S,steps:[
+    {title:'畫出電路',cap:{series:'串聯：電阻一個接一個，電流只有一條路。',parallel:'並聯：每個電阻各自接在電池兩端，電流在岔路分開。',mixed:'R₁ 在幹線上（串聯），R₂、R₃ 在後面並聯。'}[mode]},
+    {title:'電壓與電阻',cap:e=>'電池電壓 '+fmt(e.V,1)+' V；'+ids.map(i=>'R'+sub[i]+' = '+fmt(e['R'+(i+1)],1)+' Ω').join('、')+'。'},
+    {title:'總電阻與總電流',cap:e=>(mode==='series'?'串聯的總電阻是各電阻相加':mode==='parallel'?'並聯的總電阻比任何一個都小':'先算 R₂、R₃ 並聯，再加上 R₁')+'：R總 = '+fmt(e.Rt)+' Ω，總電流 I = V ÷ R總 = '+fmt(e.I)+' A。'},
+    {title:'電流流動',cap:'藍點代表電流，從電池正極（長線）出發繞回負極；點越密，電流越大。'},
+    {title:'各電阻的電壓、電流',cap:e=>ids.map(i=>'R'+sub[i]+'：'+fmt(e['V'+(i+1)])+' V、'+fmt(e['I'+(i+1)])+' A').join('；')+'。'},
+    {title:'檢核',cap:e=>(mode==='series'?'串聯：各電阻的電壓加起來等於電池電壓，電流處處相等。':mode==='parallel'?'並聯：各支路電流加起來等於總電流，每個電阻的電壓都等於電池電壓。':'並聯的兩條支路電流加起來，等於流過 R₁ 的電流。')+' '+chk(e)}]};
+}};
+
+T.fn={name:'函數圖形（一次函數、二次函數、反比……）',args:'expr 等號右邊的式子，參數用單一字母（例如 a x^2 + b x + c）；values 參數值，例如 {"a":1,"b":-2,"c":-3}；x 範圍 [最小,最大]；y 範圍 [最小,最大]',
+build(a){
+  const expr=str(a.expr||'a x^2 + b x + c',80),c=EX.compile(expr,false);
+  if(!c.ok)throw new Error('式子看不懂：'+c.error);
+  const vals=a.values&&typeof a.values==='object'?a.values:{},names=c.vars.filter(v=>!['x','y','t','z'].includes(v)).slice(0,5);
+  const ps=names.map(k=>P(k,k,'','',-5,5,.1,N(vals[k],1)));
+  const rg=(r,d)=>Array.isArray(r)&&N(r[1],0)>N(r[0],0)?[N(r[0],d[0]),N(r[1],d[1])]:d,[x0,x1]=rg(a.x,[-5,5]),[y0,y1]=rg(a.y,[-5,5]);
+  const f=(e,x)=>{const o=e.x;e.x=x;const v=c.fn(e);e.x=o;return v};
+  let key='',kp=null;
+  const derive=e=>{const k=names.map(n=>e[n]).join('|');if(k!==key||!kp){key=k;const g=x=>f(e,x);kp={r:EX.roots(g,x0,x1).slice(0,6),ex:EX.extrema(g,x0,x1).slice(0,4),y0:g(0)}}e._kp=kp};
+  const sx=nice((x1-x0)/8),inY=q=>isFinite(q)&&q>=y0&&q<=y1;
+  const sc={title:'函數圖形',derive,lets:[],params:ps,
+    views:[{x0,x1,y0,y1,ratio:clamp((y1-y0)/(x1-x0),.62,1),axes:'xy',grid:true,xl:'x',yl:'y',step:1}],
+    shapes:[
+      {type:'dots',step:2,pen:1,fx:e=>e.s,fy:e=>f(e,e.s),from:Math.ceil(x0/sx)*sx,to:x1,every:sx},
+      {type:'plot',step:3,pen:1,lw:2.6,n:400,fx:e=>e.s,fy:e=>f(e,e.s),from:x0,to:x1},
+      {type:'marks',step:4,pen:4,pts:e=>e._kp.r.map(r=>[r,0,'('+fmt(r)+', 0)'])},
+      {type:'marks',step:5,pen:2,pts:e=>inY(e._kp.y0)?[[0,e._kp.y0,'(0, '+fmt(e._kp.y0)+')']]:[]},
+      {type:'marks',step:5,pen:4,pts:e=>e._kp.ex.filter(q=>inY(q.y)).map(q=>[q.x,q.y,(q.kind==='min'?'最低點 ':'最高點 ')+'('+fmt(q.x)+', '+fmt(q.y)+')'])}],
+    steps:[
+      {title:'座標軸',cap:'先畫出 x 軸和 y 軸。'},
+      {title:'描點',cap:'取幾個 x，代入式子算出 y，把點描上去。'},
+      {title:'連成圖形',cap:'把點用平滑的線連起來，就是 y = '+expr+' 的圖形。'},
+      {title:'和 x 軸的交點',cap:e=>e._kp.r.length?'圖形和 x 軸交在 x = '+e._kp.r.map(r=>fmt(r)).join('、')+'，也就是 y = 0 的解。':'圖形和 x 軸沒有交點：y = 0 無解。'},
+      {title:'截距與最高、最低點',cap:e=>(isFinite(e._kp.y0)?'和 y 軸交在 y = '+fmt(e._kp.y0)+'。':'和 y 軸沒有交點。')+e._kp.ex.map(q=>(q.kind==='min'?'最低點':'最高點')+' ('+fmt(q.x)+', '+fmt(q.y)+')').join('、')}],
+    input:{label:'y =',value:expr,set:(v,e)=>{try{const vv={};for(const k of names)vv[k]=e[k];for(const k of Object.keys(vals))if(!(k in vv))vv[k]=vals[k];return {ok:true,scene:T.fn.build({expr:v,values:vv,x:[x0,x1],y:[y0,y1]})}}catch(err){return {ok:false,error:err.message}}}}};
+  return sc;
+}};
+
+/* ================= ③ AI 自畫：把 JSON 圖形清單整理成可畫的東西（不合格的丟掉） ================= */
+const KEYS={line:['x1','y1','x2','y2'],arrow:['x1','y1','x2','y2'],spring:['x1','y1','x2','y2'],circle:['x','y','r'],rect:['x','y','w','h'],dot:['x','y'],text:['x','y'],arc:['x','y','r','a1','a2'],plot:['fx','fy','from','to'],dots:['fx','fy','from','to','every'],poly:[]};
+const okName=x=>typeof x==='string'&&/^[A-Za-z_Ͱ-Ͽ][A-Za-z0-9_Ͱ-Ͽ]{0,11}$/.test(x)&&!EX.RESERVED.has(x);
+function fromAI(sc){
+  if(!sc||typeof sc!=='object')throw new Error('沒有 scene');
+  const views=(Array.isArray(sc.views)&&sc.views.length?sc.views:[{}]).slice(0,3).map(v=>{v=v||{};
+    const xr=Array.isArray(v.x)?v.x:[-10,10],yr=Array.isArray(v.y)?v.y:[-6,6];
+    return {id:str(v.id,12),x0:N(xr[0],-10),x1:N(xr[1],10),y0:N(yr[0],-6),y1:N(yr[1],6),eq:v.eq!==false,grid:!!v.grid,axes:v.axes==='x'?'x':v.axes?'xy':'',xl:str(v.xl,16),yl:str(v.yl,16),title:str(v.title,16),ratio:clamp(N(v.ratio,.5),.25,1.2),step:Math.max(0,Math.round(N(v.step,0)))}});
+  const params=(Array.isArray(sc.params)?sc.params:[]).filter(p=>p&&okName(p.name)).slice(0,5).map(p=>{let mn=N(p.min,0),mx=N(p.max,10);if(!(mx>mn)){mn=0;mx=10}const st=Math.abs(N(p.step,0))||(mx-mn)/100;return P(p.name,str(p.sym||p.name,6),str(p.label,10),str(p.unit,8),mn,mx,st,N(p.value,(mn+mx)/2))});
+  const lets=[];for(const q of (Array.isArray(sc.let)?sc.let:[]).slice(0,16)){if(Array.isArray(q)&&okName(q[0])){const c=EX.compile(String(q[1]));if(c.ok)lets.push([q[0],c.fn])}}
+  let steps=(Array.isArray(sc.steps)?sc.steps:[]).slice(0,8).map(s=>({title:str(s&&s.title,16),cap:tpl(str(s&&s.cap,220))}));
+  if(!steps.length)steps=[{title:'圖解',cap:''}];
+  const time=sc.time&&N(sc.time.max,0)>0?{max:clamp(N(sc.time.max,5),.5,120),from:clamp(Math.round(N(sc.time.from,1)),1,steps.length),loop:sc.time.loop!==false}:null;
+  const vid=id=>{const i=views.findIndex(v=>v.id&&v.id===id);return i<0?0:i};
+  const shapes=[];
+  for(const o of (Array.isArray(sc.shapes)?sc.shapes:[]).slice(0,60)){
+    if(!o||typeof o!=='object'||!KEYS[o.type])continue;
+    const s={type:o.type,step:clamp(Math.round(N(o.step,1)),1,steps.length),pen:clamp(Math.round(N(o.pen,1)),0,5),lw:clamp(N(o.lw,2.2),.5,6),fill:!!o.fill,closed:!!o.closed,mid:!!o.mid,vi:vid(o.view)};
+    let bad=false;
+    for(const k of KEYS[o.type]){const f=num(o[k]!=null?o[k]:(o.type==='dots'&&k==='every'?1:undefined));if(!f){bad=true;break}s[k]=f}
+    if(bad)continue;
+    if(o.type==='poly'){if(!Array.isArray(o.pts)||o.pts.length<2)continue;const pts=o.pts.slice(0,80).map(q=>Array.isArray(q)?[num(q[0]),num(q[1])]:[null,null]);if(pts.some(q=>!q[0]||!q[1]))continue;s.pts=pts}
+    if(o.dash)s.dash=typeof o.dash==='string'?num(o.dash):true;
+    if(o.show!=null){const f=num(o.show);if(!f)continue;s.show=f}
+    if(o.label!=null&&o.label!=='')s.label=tpl(str(o.label,40));
+    if(o.type==='text'){s.text=tpl(str(o.text,80));s.size=clamp(N(o.size,13),10,22);s.align=['left','center','right'].includes(o.align)?o.align:'center'}
+    if(o.lpos)s.lpos=str(o.lpos,6);
+    shapes.push(s);
+  }
+  if(!shapes.length)throw new Error('AI 沒有畫出可以用的圖形');
+  return {views,params,lets,steps,time,shapes,derive:null};
+}
+
+/* ================= ④ 畫布、分鏡、滑桿、時間 ================= */
+let S=null,env={},cv=null,g=null,W=0,H=0,dpr=1,lay=[],stepI=0,pen=1,penAll=false,t=0,hold=0,tRun=true,reduce=false,raf=0,last=0,playing=false,pt=0,capKey='',tKey='';
+const F=v=>typeof v==='function'?v(env):v;
+function recompute(){for(const [k,f] of S.lets){let v;try{v=f(env)}catch(e){v=NaN}env[k]=typeof v==='number'?v:NaN}if(S.derive)try{S.derive(env)}catch(e){}}
+function layout(){
+  if(!S||!cv)return;
+  W=Math.max(240,cv.parentElement.clientWidth||320);dpr=Math.min(2,window.devicePixelRatio||1);
+  env.step=stepI+1;env.t=t;recompute();lay=[];let y=0;
+  S.views.forEach((v,i)=>{
+    let x0=F(v.x0),x1=F(v.x1),y0=F(v.y0),y1=F(v.y1);
+    if(!(isFinite(x0)&&isFinite(x1)&&x1>x0)){x0=-5;x1=5}if(!(isFinite(y0)&&isFinite(y1)&&y1>y0)){y0=-5;y1=5}
+    const m=8,iw=W-2*m;let h;
+    if(v.eq){let r=(y1-y0)/(x1-x0);const lo=v.minR||.4,hi=v.maxR||1.25;
+      if(r<lo){const c=(y0+y1)/2,hh=(x1-x0)*lo/2;y0=c-hh;y1=c+hh;r=lo}
+      if(r>hi){const c=(x0+x1)/2,ww=(y1-y0)/hi/2;x0=c-ww;x1=c+ww;r=hi}
+      h=iw*r+2*m}else h=W*(v.ratio||.5);
+    h=Math.round(h);const top=y,tp=y+m,bt=y+h-m,l=m,r=W-m;
+    lay.push({v,x0,x1,y0,y1,top,h,l,r,tp,bt,sx:x=>l+(x-x0)/(x1-x0)*(r-l),sy:q=>bt-(q-y0)/(y1-y0)*(bt-tp)});
+    y+=h+(i<S.views.length-1?10:0);
+  });
+  H=y;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';draw();
+}
+function txt(s,x,y,al,bl,col,size){
+  if(!s)return;const plain=CJK.test(s)||s.length>9;al=al||'left';
+  g.save();g.font=plain?(size||13)+'px '+SANS:'italic '+((size||13)+3)+'px '+SERIF;
+  const w=g.measureText(s).width;   // 字不超出畫布左右邊
+  if(al==='left')x=clamp(x,4,W-4-w);else if(al==='right')x=clamp(x,4+w,W-4);else x=clamp(x,w/2+4,W-w/2-4);
+  g.textAlign=al;g.textBaseline=bl||'middle';
+  g.lineJoin='round';g.lineWidth=3.5;g.strokeStyle='rgba(248,250,244,.92)';g.setLineDash([]);g.strokeText(s,x,y);g.fillStyle=col||C.ink;g.fillText(s,x,y);g.restore();
+}
+function head(x1,y1,x2,y2,col){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<3)return;const k=Math.min(10,L*.5);g.save();g.setLineDash([]);g.fillStyle=col;g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-k*Math.cos(a-.42),y2-k*Math.sin(a-.42));g.lineTo(x2-k*Math.cos(a+.42),y2-k*Math.sin(a+.42));g.closePath();g.fill();g.restore()}
+function lineLabel(s,a,b,c,d,col,pos=''){
+  const side=/[LR]$/.test(pos)?pos.slice(-1):'',base=side?pos.slice(0,-1):pos;   // 結尾 L／R：強制放左邊／右邊
+  const L=Math.hypot(c-a,d-b)||1,ux=(c-a)/L,uy=(d-b)/L;let nx=-uy,ny=ux;if(ny>.05||(Math.abs(ny)<=.05&&nx<0)){nx=-nx;ny=-ny}
+  if(side){nx=side==='L'?-1:1;ny=0}
+  let px=c,py=d;if(base==='mid'){px=(a+c)/2;py=(b+d)/2}else if(base==='start'){px=a;py=b}
+  else{px+=ux*6;py+=uy*6}
+  txt(s,px+nx*11,py+ny*11,nx>.3?'left':nx<-.3?'right':'center',ny<-.3?'bottom':ny>.3?'top':'middle',col);
+}
+function dotLabel(s,x,y,col,pos){if(pos==='below')txt(s,x,y+9,'center','top',col);else{const r=x>W-90;txt(s,r?x-8:x+8,y-8,r?'right':'left','bottom',col)}}
+function poly(pts,p,stroke=true){
+  let tot=0;const ls=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);ls.push(l);tot+=l}
+  let left=tot*p,tip=pts[0];g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length&&left>0;i++){const l=ls[i-1];if(l<=left){g.lineTo(pts[i][0],pts[i][1]);tip=pts[i];left-=l}else{const f=left/l;tip=[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f];g.lineTo(tip[0],tip[1]);left=0}}
+  if(stroke)g.stroke();return tip;
+}
+function shape(s,L,p){
+  const col=PEN[s.pen]||C.ink,X=L.sx,Y=L.sy,sc=(L.r-L.l)/(L.x1-L.x0);
+  g.strokeStyle=g.fillStyle=col;g.lineWidth=s.lw||2.2;g.lineJoin=g.lineCap='round';g.setLineDash(F(s.dash)?[7,6]:[]);
+  const lab=s.label!=null?String(F(s.label)==null?'':F(s.label)):'';
+  switch(s.type){
+  case 'line':case 'arrow':{
+    const a=X(F(s.x1)),b=Y(F(s.y1)),c=X(F(s.x2)),d=Y(F(s.y2));if(![a,b,c,d].every(isFinite))return null;
+    const ex=a+(c-a)*p,ey=b+(d-b)*p;g.beginPath();g.moveTo(a,b);g.lineTo(ex,ey);g.stroke();
+    if(s.type==='arrow'){if(s.mid){if(p>=.55)head(a,b,(a+c)/2,(b+d)/2,col)}else if(p>=1)head(a,b,c,d,col)}
+    if(lab&&p>=1)lineLabel(lab,a,b,c,d,col,s.lpos);return [ex,ey];}
+  case 'spring':{
+    const a=X(F(s.x1)),b=Y(F(s.y1)),c=X(F(s.x2)),d=Y(F(s.y2));if(![a,b,c,d].every(isFinite))return null;
+    const Lp=Math.hypot(c-a,d-b)||1,nx=-(d-b)/Lp,ny=(c-a)/Lp,pts=[[a,b]];for(let i=1;i<12;i++){const q=i/12,o=i%2?7:-7;pts.push([a+(c-a)*q+nx*o,b+(d-b)*q+ny*o])}pts.push([c,d]);
+    const tp=poly(pts,p);if(lab&&p>=1)lineLabel(lab,a,b,c,d,col,'mid');return tp;}
+  case 'rect':case 'poly':{
+    let pts;if(s.type==='rect'){const x=F(s.x),y=F(s.y),w=F(s.w),h=F(s.h);pts=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]}
+    else pts=typeof s.pts==='function'?s.pts(env):s.pts.map(q=>[F(q[0]),F(q[1])]);
+    if(!pts||pts.length<2)return null;pts=pts.map(q=>[X(q[0]),Y(q[1])]);if(!pts.every(q=>isFinite(q[0])&&isFinite(q[1])))return null;
+    const closed=s.type==='rect'||s.closed;
+    if(s.fill){g.save();g.globalAlpha=(s.stroke===false?.16:.24)*p;g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();g.restore()}
+    const tp=s.stroke===false?null:poly(closed?pts.concat([pts[0]]):pts,p);
+    if(lab&&p>=1){const cx=pts.reduce((m,q)=>m+q[0],0)/pts.length;txt(lab,cx,Math.min(...pts.map(q=>q[1]))-6,'center','bottom',col)}return tp;}
+  case 'circle':{
+    const x=X(F(s.x)),y=Y(F(s.y)),r=Math.max(1.5,Math.abs(F(s.r))*sc);if(![x,y,r].every(isFinite))return null;
+    g.beginPath();g.arc(x,y,r,0,Math.PI*2*p);if(s.fill){g.save();g.globalAlpha=.9*p;g.fill();g.restore()}g.stroke();
+    if(lab&&p>=1)txt(lab,x+r+6,y,'left','middle',col);return [x+r*Math.cos(Math.PI*2*p),y+r*Math.sin(Math.PI*2*p)];}
+  case 'arc':{
+    const x=X(F(s.x)),y=Y(F(s.y)),r=Math.abs(F(s.r))*sc,a1=F(s.a1)*DEG,a2=F(s.a2)*DEG;if(![x,y,r,a1,a2].every(isFinite)||Math.abs(a2-a1)<1e-4)return null;
+    const am=a1+(a2-a1)*p;g.beginPath();g.arc(x,y,r,-a1,-am,a2>a1);g.stroke();
+    if(lab&&p>=1){const mm=(a1+a2)/2,cx=Math.cos(mm);txt(lab,x+(r+12)*cx,y-(r+12)*Math.sin(mm),cx>.3?'left':cx<-.3?'right':'center','middle',col)}
+    return [x+r*Math.cos(am),y-r*Math.sin(am)];}
+  case 'plot':case 'dots':{
+    const a=F(s.from),b=F(s.to);if(!isFinite(a)||!isFinite(b))return null;const old=env.s;let tip=null;
+    if(s.type==='dots'){
+      const ev=Math.max(Math.abs(F(s.every))||1,Math.abs(b-a)/300),cnt=Math.floor(Math.abs(b-a)/ev+1e-9)+1,dir=b>=a?1:-1;
+      for(let k=0;k<Math.ceil(cnt*p);k++){env.s=a+dir*k*ev;const x=X(F(s.fx)),y=Y(F(s.fy));if(isFinite(x)&&isFinite(y)){g.beginPath();g.arc(x,y,3.2,0,7);g.fill();tip=[x,y]}}
+    }else{
+      const n=s.n||160,m=Math.max(1,Math.round(n*p)),jump=L.h*1.5,segs=[];let seg=[],prev=null;
+      for(let i=0;i<=m;i++){env.s=a+(b-a)*i/n;const x=X(F(s.fx));let y=Y(F(s.fy));
+        if(!isFinite(x)||!isFinite(y)||(prev&&Math.abs(y-prev)>jump)){if(seg.length>1)segs.push(seg);seg=[];prev=null;if(!isFinite(x)||!isFinite(y))continue}
+        y=clamp(y,L.top-4*L.h,L.top+5*L.h);seg.push([x,y]);prev=y}
+      if(seg.length>1)segs.push(seg);
+      for(const q of segs){g.beginPath();q.forEach((pt,i)=>i?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1]));g.stroke()}
+      const ls=segs[segs.length-1];tip=ls?ls[ls.length-1]:null;
+      if(lab&&p>=1&&tip)txt(lab,tip[0]+(tip[0]>W*.7?-6:6),tip[1]-6,tip[0]>W*.7?'right':'left','bottom',col);
+    }
+    env.s=old;return tip;}
+  case 'dot':{const x=X(F(s.x)),y=Y(F(s.y));if(!isFinite(x)||!isFinite(y))return null;if(p>.15){g.beginPath();g.arc(x,y,4.5,0,7);g.fill();if(lab&&p>=1)dotLabel(lab,x,y,col,s.lpos)}return [x,y];}
+  case 'text':{const x=X(F(s.x)),y=Y(F(s.y));if(!isFinite(x)||!isFinite(y)||p<.2)return null;g.save();g.globalAlpha=Math.min(1,p*1.3);txt(String(F(s.text)==null?'':F(s.text)),x,y,s.align||'center','middle',col,s.size);g.restore();return null;}
+  case 'marks':{for(const q of (s.pts(env)||[])){const x=X(q[0]),y=Y(q[1]);if(!isFinite(x)||!isFinite(y))continue;g.globalAlpha=Math.min(1,p*1.5);g.beginPath();g.arc(x,y,4.8,0,7);g.fill();if(q[2]&&p>=.6)dotLabel(q[2],x,y,col);g.globalAlpha=1}return null;}
+  case 'flow':{
+    const pts=s.path.map(q=>[X(q[0]),Y(q[1])]),ls=[];let tot=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);ls.push(l);tot+=l}
+    const sp=clamp(F(s.spacing),.25,8)*sc,off=((env.t*(s.speed||1.3)*sc)%sp+sp)%sp;g.globalAlpha=p;
+    for(let d=off;d<tot;d+=sp){let k=0,acc=0;while(k<ls.length&&acc+ls[k]<d){acc+=ls[k];k++}if(k>=ls.length)break;const f=(d-acc)/ls[k];g.beginPath();g.arc(pts[k][0]+(pts[k+1][0]-pts[k][0])*f,pts[k][1]+(pts[k+1][1]-pts[k][1])*f,2.8,0,7);g.fill()}
+    g.globalAlpha=1;return null;}
+  }
+  return null;
+}
+function frame(L){
+  const v=L.v;g.save();g.setLineDash([]);g.strokeStyle=C.line;g.lineWidth=1;g.strokeRect(.5,L.top+.5,W-1,L.h-1);
+  if(v.grid||v.axes){
+    const sxp=nice((L.x1-L.x0)/(W<420?6:9)),syp=nice((L.y1-L.y0)/(L.h<220?4:7)),ay=L.y0<=0&&L.y1>=0?0:L.y0,ax=L.x0<=0&&L.x1>=0?0:L.x0;
+    if(v.grid){g.strokeStyle=C.soft;g.beginPath();for(let x=Math.ceil(L.x0/sxp)*sxp;x<=L.x1;x+=sxp){const q=Math.round(L.sx(x))+.5;g.moveTo(q,L.top);g.lineTo(q,L.top+L.h)}
+      for(let y=Math.ceil(L.y0/syp)*syp;y<=L.y1;y+=syp){const q=Math.round(L.sy(y))+.5;g.moveTo(0,q);g.lineTo(W,q)}g.stroke()}
+    if(v.axes){
+      g.strokeStyle=C.ink;g.beginPath();g.moveTo(0,L.sy(ay));g.lineTo(W,L.sy(ay));if(v.axes!=='x'){g.moveTo(L.sx(ax),L.top);g.lineTo(L.sx(ax),L.top+L.h)}g.stroke();
+      g.fillStyle=C.ink3;g.font='11px '+MONO;g.textAlign='center';g.textBaseline='top';
+      for(let x=Math.ceil(L.x0/sxp)*sxp;x<=L.x1+1e-9;x+=sxp){const q=L.sx(x);if(q<14||q>W-14||(v.axes!=='x'&&Math.abs(x-ax)<sxp/2))continue;g.fillText(fmt(x,3),q,Math.min(L.top+L.h-14,L.sy(ay)+3))}
+      if(v.axes!=='x'){const lf=L.sx(ax)<36;g.textAlign=lf?'left':'right';g.textBaseline='middle';   // y 軸貼左邊時刻度寫在軸的右邊；最上面留給軸名
+        for(let y=Math.ceil(L.y0/syp)*syp;y<=L.y1+1e-9;y+=syp){const q=L.sy(y);if(q<L.top+26||q>L.top+L.h-10||Math.abs(y-ay)<syp/2)continue;g.fillText(fmt(y,3),lf?L.sx(ax)+5:L.sx(ax)-4,q)}}
+      g.restore();g.save();
+      txt(v.xl,W-10,L.sy(ay)-6,'right','bottom',C.ink,13);if(v.axes!=='x')txt(v.yl,L.sx(ax)+6,L.top+6,'left','top',C.ink,13);
+    }
+  }
+  if(v.title){g.restore();g.save();txt(v.title,W-10,L.top+8,'right','top',C.ink2,12)}
+  g.restore();
+}
+function cross(x,y){g.save();g.setLineDash([]);g.strokeStyle=C.ink2;g.lineWidth=1;g.beginPath();g.moveTo(x-12,y);g.lineTo(x+12,y);g.moveTo(x,y-12);g.lineTo(x,y+12);g.stroke();g.beginPath();g.arc(x,y,4,0,7);g.stroke();g.restore()}
+function draw(){
+  if(!S||!g||!lay.length)return;
+  env.step=stepI+1;env.t=t;recompute();
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const k=stepI+1,vis=s=>{try{return !s.show||!!s.show(env)}catch(e){return false}};
+  lay.forEach(L=>{if(!(L.v.step>k))frame(L)});
+  const cur=S.shapes.filter(s=>(penAll?s.step<=k:s.step===k)&&vis(s));let tip=null;
+  for(const s of S.shapes){
+    if(s.step>k||!vis(s))continue;const L=lay[s.vi||0]||lay[0];if(L.v.step>k)continue;
+    let p=1;if(pen<1&&(penAll||s.step===k)){const j=cur.indexOf(s);p=clamp(pen*cur.length-j,0,1)}
+    if(p<=0)continue;
+    g.save();g.beginPath();g.rect(0,L.top,W,L.h);g.clip();let tp=null;try{tp=shape(s,L,p)}catch(e){}g.restore();
+    if(p<1&&tp)tip=tp;
+  }
+  if(tip)cross(tip[0],tip[1]);
+  capUI();timeUI();
+}
+function capUI(){
+  const st=S.steps[stepI]||{title:'',cap:''};let c='';try{c=String(F(st.cap)==null?'':F(st.cap))}catch(e){}
+  const key=stepI+'|'+c;if(key===capKey)return;capKey=key;
+  const el=$('vcap'),b=document.createElement('b');el.textContent='';b.textContent='第 '+(stepI+1)+'／'+S.steps.length+' 步　'+(st.title||'');
+  el.append(b,document.createElement('br'),document.createTextNode(c));if(window.__typeset)window.__typeset(el);
+  [...$('vdots').children].forEach((d,i)=>d.classList.toggle('on',i<=stepI));
+}
+function timeUI(){if(!S.time)return;const el=$('vtime');if(!el)return;const s=stepI+1>=S.time.from?'t = '+fmt(t,2)+' s':'第 '+S.time.from+' 步開始計時';if(s!==tKey){tKey=s;el.textContent=s}}
+function kick(){if(!raf&&S){last=0;raf=requestAnimationFrame(loop)}}
+function loop(ts){
+  raf=0;if(!S)return;const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;let again=false;
+  if(pen<1){pen=Math.min(1,pen+dt/(penAll?2.2:1.3));again=true;if(pen>=1)penAll=false}
+  if(S.time&&stepI+1>=S.time.from&&tRun){const mx=F(S.time.max);if(t<mx){t=Math.min(mx,t+dt);again=true}else if(S.time.loop){hold+=dt;if(hold>.9){t=0;hold=0}again=true}}
+  draw();if(again&&!document.hidden&&cv.offsetParent!==null)raf=requestAnimationFrame(loop);
+}
+function go(i,anim=true){
+  if(!S)return;i=clamp(i,0,S.steps.length-1);const fwd=i>stepI;stepI=i;penAll=false;
+  if(S.time&&(i+1<S.time.from||(fwd&&i+1===S.time.from))){t=0;hold=0}
+  pen=anim&&fwd&&!reduce?0:1;capKey='';if(S.relayout)layout();else draw();kick();
+}
+function setPlay(on){playing=on;$('vplay').textContent=on?'❚❚ 暫停':'▶ 播放';clearTimeout(pt);if(on){if(stepI>=S.steps.length-1)go(0,false);tick()}}
+function tick(){clearTimeout(pt);if(!playing||!S)return;if(pen<1){pt=setTimeout(tick,150);return}if(stepI>=S.steps.length-1){setPlay(false);return}
+  const hold_=S.time&&stepI+1>=S.time.from?Math.min(7000,F(S.time.max)*1000+700):1700;pt=setTimeout(()=>{if(!playing)return;go(stepI+1);tick()},hold_)}
+function buildCtrl(keepInput){
+  const box=$('vctrl');
+  if(!keepInput){box.textContent='';
+    if(S.input){const row=document.createElement('div'),lb=document.createElement('label'),inp=document.createElement('input'),msg=document.createElement('div');
+      row.className='vexpr';lb.htmlFor='vexpr';lb.textContent=S.input.label;inp.id='vexpr';inp.value=S.input.value;inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('autocapitalize','off');
+      msg.className='vmsgline';msg.id='vexmsg';msg.textContent='改式子：筆從頭重畫；拉滑桿：圖跟著變。';
+      let tm=0;inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{const r=S.input.set(inp.value,env);if(!r.ok){msg.textContent=r.error;msg.className='vmsgline err';return}msg.textContent='已更新。';msg.className='vmsgline';mount(r.scene,{keep:true,redraw:true,keepInput:true})},450)});
+      row.append(lb,inp);box.append(row,msg)}
+    const sl=document.createElement('div');sl.id='vsl';const tr=document.createElement('div');tr.id='vtrow';tr.className='vt';box.append(sl,tr)}
+  const sl=$('vsl'),tr=$('vtrow');sl.textContent='';tr.textContent='';
+  S.params.forEach(P0=>{
+    const row=document.createElement('div'),nm=document.createElement('span'),sy=document.createElement('i'),inp=document.createElement('input'),out=document.createElement('span');
+    row.className='sl';nm.className='nm';out.className='val';sy.textContent=P0.sym||P0.name;nm.append(sy,document.createTextNode(P0.label||''));
+    Object.assign(inp,{type:'range',min:P0.min,max:P0.max,step:P0.step,value:env[P0.name]});inp.setAttribute('aria-label',(P0.label||P0.name)+(P0.unit?'（'+P0.unit+'）':''));
+    const show=()=>{out.textContent=fmt(+inp.value,3)+(P0.unit?' '+P0.unit:'')};show();
+    inp.addEventListener('input',()=>{env[P0.name]=+inp.value;show();capKey='';if(S.relayout)layout();else draw();kick()});
+    row.append(nm,inp,out);sl.append(row);
+  });
+  if(S.time){const lab=document.createElement('span'),b1=document.createElement('button'),b2=document.createElement('button');lab.id='vtime';b1.type=b2.type='button';
+    b1.textContent=tRun?'暫停計時':'開始計時';b1.onclick=()=>{tRun=!tRun;b1.textContent=tRun?'暫停計時':'開始計時';kick()};
+    b2.textContent='從頭';b2.onclick=()=>{t=0;hold=0;kick();draw()};tr.append(lab,b1,b2);tKey=''}
+}
+function mount(sc,o={}){
+  if(playing)setPlay(false);
+  S=sc;env=Object.assign(Object.create(null),{t:0,step:1});for(const P0 of S.params)env[P0.name]=P0.value;
+  t=0;hold=0;tRun=!reduce;capKey='';tKey='';
+  stepI=o.keep?clamp(stepI,0,S.steps.length-1):(o.final?S.steps.length-1:0);
+  pen=(o.redraw||!(o.final||o.keep))&&!reduce?0:1;penAll=!!o.redraw;
+  const dots=$('vdots');dots.textContent='';S.steps.forEach(()=>dots.append(document.createElement('i')));
+  $('vtitle').textContent=S.title||'圖解動畫';const d=$('vdesc');d.textContent=S.desc||'';d.parentElement.style.display=S.desc?'':'none';if(window.__typeset)window.__typeset(d);
+  buildCtrl(!!o.keepInput);layout();kick();
+}
+function show(spec,o={}){
+  try{
+    if(!spec||typeof spec!=='object')throw new Error('沒有收到動畫設定');
+    if(spec.kind==='none')return {ok:false,none:true,msg:str(spec.desc||'這題不需要畫圖。',200)};
+    const tm=T[spec.kind==='function'?'fn':spec.kind];
+    const sc=spec.kind==='draw'?fromAI(spec.scene):tm?tm.build(spec.params||{}):null;
+    if(!sc)throw new Error('不認得的題型「'+str(spec.kind,20)+'」');
+    if(spec.title)sc.title=str(spec.title,24);sc.desc=str(spec.desc,400);
+    mount(sc,o);if(o.play)setPlay(true);return {ok:true};
+  }catch(e){return {ok:false,msg:e&&e.message?e.message:'動畫設定有誤'}}
+}
+function init(){
+  cv=$('cv');if(!cv)return;g=cv.getContext('2d');
+  $('vprev').onclick=()=>{if(playing)setPlay(false);go(stepI-1,false)};$('vnext').onclick=()=>{if(playing)setPlay(false);go(stepI+1)};$('vplay').onclick=()=>{if(S)setPlay(!playing)};
+  try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+  const ro=new ResizeObserver(()=>{const w=cv.parentElement.clientWidth;if(S&&w&&Math.abs(w-W)>1){layout();kick()}});ro.observe(cv.parentElement);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)kick()});
+}
+const catalog=()=>Object.entries(T).map(([k,v])=>'- '+(k==='fn'?'function':k)+'：'+v.name+'｜params：'+v.args).join('\n');
+/* 給 sample.json 的完整指示：內建題型清單由上面的 T 產生，和程式永遠一致 */
+const RULES=String.raw`你是台灣的圖解老師（數學、理化、生物、地科都會）。要把下面的題目或描述做成手機上的「圖解動畫」，只回傳一個 JSON 物件，不要其他文字。
+
+【先選 kind】
+1. 屬於下列內建題型就用它，只填 params（數字照題目給的，單位照列出的；沒給的取合理值）：
+@@CATALOG@@
+2. 都不適合、但畫圖能幫助理解（幾何圖形、統計圖、數線、生物構造、地科、化學粒子……）：kind 用 "draw"，自己用 scene 畫。
+3. 完全不需要圖（例如國文、英文文法）：kind 用 "none"，desc 寫原因。
+
+【JSON 格式】
+{"kind":"lens","title":"十二字內的標題","desc":"一到三句，描述題目裡的圖：有哪些東西、位置、數字、方向（沒有圖就描述情境），讓人核對 AI 有沒有看懂","params":{"type":"convex","f":10,"u":30,"h":4}}
+draw 的格式：{"kind":"draw","title":"…","desc":"…","scene":{…}}
+
+【scene 怎麼寫（只有 draw 需要）】
+{"views":[{"id":"m","x":[-10,10],"y":[-6,6],"eq":true}],
+ "params":[{"name":"k","sym":"k","label":"彈力常數","unit":"N/m","min":1,"max":50,"step":1,"value":10}],
+ "let":[["w","sqrt(k/m)"]],
+ "time":{"max":6,"from":3,"loop":true},
+ "steps":[{"title":"四到八個字","cap":"一句說明，可用 {{式子}} 帶入數值，例如 角度 {{th}}°"}],
+ "shapes":[{"type":"arrow","step":2,"pen":2,"x1":0,"y1":0,"x2":"3*cosd(th)","y2":"3*sind(th)","label":"F"}]}
+- views：最多 3 個，由上往下排。畫實物用 "eq":true（x、y 等比例）；畫圖表用 "eq":false、"ratio":0.5（高÷寬）、"axes":true、"grid":true、"xl" "yl" 軸名、"title"；"step" 表示第幾步才出現。
+- shapes 的 type 與欄位（數字都可以寫成式子字串）：
+  line、arrow：x1,y1,x2,y2（"mid":true 箭頭畫在線段中間）
+  circle：x,y,r（"fill":true 塗滿）；rect：x,y（左下角）,w,h；poly：pts [[x,y],…]（"closed"、"fill"）
+  plot：fx,fy 是 s 的式子，s 從 from 到 to（to 寫 "t" 會隨時間長出來）；dots：同 plot，再加 every（每隔多少畫一點）
+  dot：x,y；text：x,y,text（"align":"left|center|right"）；arc：x,y,r,a1,a2（角度、逆時針）；spring：x1,y1,x2,y2
+  共通欄位：step（第幾步出現，從 1 起算）、pen（0 黑、1 紅＝主角、2 藍＝輔助線與分量、3 綠＝面積與能量、4 紫＝特殊點、5 褐＝標註）、label、"dash":true、view（view 的 id）、show（式子，算出來不是 0 才畫）
+- 式子：+ - * / ^ ( ) < > <= >= && ||；函數 sin cos tan（弧度）、sind cosd tand（角度）、sqrt abs min max clamp(x,a,b) if(條件,a,b) atan2 pi；變數可用 params 和 let 的名稱、時間 t（秒）、目前第幾步 step。
+- 規則：每一步只多畫一樣東西，前面畫的留著；最多 8 步、40 個 shapes、4 個 params；座標範圍要把所有東西框進去；文字用繁體中文；要動的東西用 t 寫（例如 "x":"v*t"），並設定 time。`;
+const prompt=(material,img)=>RULES.replace('@@CATALOG@@',catalog())+'\n\n【題目或描述】\n'+str(material,20000)+(img?'\n\n（附上照片：描述與數字以照片裡的圖為準。）':'');
+function hide(){if(playing)setPlay(false);S=null;if(raf)cancelAnimationFrame(raf);raf=0}
+const _build=spec=>spec.kind==='draw'?fromAI(spec.scene):T[spec.kind==='function'?'fn':spec.kind].build(spec.params||{});
+return {init,show,hide,catalog,prompt,EX,kinds:Object.keys(T),_build,_go:i=>go(i,false),_t:v=>{t=v;draw()},_state:()=>({step:stepI,steps:S?S.steps.length:0,env,t,pen})};
+})();
+/* ==== /viz.js ==== */
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='ai-xiangjie-last';                 // 第 3 版存的「上次的詳解」，只用來搬進歷史紀錄
+const HKEY='ai-xiangjie-hist',HMAX=20;        // 歷史紀錄：最近 20 題（題目文字、詳解、動畫設定、追問）
+const NOAI='要在 Claude 裡、登入自己的帳號後打開這個連結，才能用 AI 解題。現在先看範例。';
+
+// 範例詳解（和 AI 的輸出同一種格式）
+const SAMPLE=String.raw`題目：將蠟燭直立放在焦距 10 公分的凸透鏡前方 30 公分處，在透鏡另一側移動紙屏，可以接到清楚的像。這個像有什麼性質？會成在透鏡另一側的哪個範圍？
+科目：理化
+單元：透鏡成像
+觀念：凸透鏡成像看物體的位置：物體在 2 倍焦距（2F）以外，會成倒立、縮小的實像。
+步驟：判斷物體位置｜焦距 10 公分，2 倍焦距是 20 公分；物距 30 公分大於 20 公分，所以蠟燭在 2F 以外。
+步驟：畫平行光｜從燭焰頂端畫一條平行主軸的光線，經過透鏡折射後，會通過另一側的焦點 F。
+步驟：畫過光心的光｜從燭焰頂端畫一條射向透鏡中心的光線，它會直直穿過、方向不變。
+步驟：找出交點｜兩條光線在透鏡另一側交會，交點就是像的頂端，位置落在 F 和 2F 之間。
+步驟：判斷像的性質｜交點在主軸下方，所以像是倒立的；像比蠟燭短，所以縮小；光線真的交會、紙屏接得到，所以是實像。
+答案：倒立、縮小的實像，成在透鏡另一側 10～20 公分之間
+驗算：用透鏡公式（高中會學）檢查：$\frac{1}{30}+\frac{1}{v}=\frac{1}{10}$，得 $v=15$ 公分，確實在 10～20 公分之間。
+易錯：把「物體在 2F 外」和「像在 2F 外」搞混；物體離透鏡越遠，像反而越靠近焦點、也越小。`;
+const SAMPLE_VIZ={kind:'lens',title:'凸透鏡成像',desc:'主軸上有一個焦距 10 公分的凸透鏡，蠟燭直立在透鏡左方 30 公分處，高約 4 公分。',params:{type:'convex',f:10,u:30,h:4}};
+
+// 解題指示（每次都完整送出，AI 不記得上一次）
+const RULES=String.raw`你是台灣的國中解題老師，要寫一份「電子詳解」。讀的人是成年學生，但解法一定要用台灣國中課程教過的方法和課本用詞，不要用高中以上的公式或微積分。
+
+【讀題】
+1. 有照片：照片就是題目。先把題目完整轉寫成文字，包含選項、圖表裡的數字和文字。
+2. 有文字：可能是題目本身，也可能是補充（例如「解第 3 題」）；文字和照片對不上時，以文字為準。
+3. 照片裡有很多題：有指定題號就解那一題；沒指定就解第一題，並用「說明」行告訴學生。
+4. 看不清楚、題目不完整或缺了必要的圖：只輸出一行「看不清：缺了什麼、怎麼拍會更清楚」，不要猜。
+
+【輸出格式】只輸出下列各行，每行用固定開頭，一個項目只寫一行、中間不換行；不要加標題、粗體、程式碼區塊或其他文字：
+題目：完整轉寫的題目（選項寫在同一行，用空格隔開）
+科目：數學、理化、生物、地科、英文、國文、社會之一
+單元：課本單元名稱
+觀念：這題考的觀念，一句話（1–2 行）
+步驟：四到八個字的步驟名｜這一步做什麼、為什麼這樣做（2–8 行，一行一個動作）
+答案：最後答案（選擇題寫選項代號和內容）
+驗算：把答案代回去真的算一次，或用另一種方法確認
+易錯：這題常見的錯誤（0–2 行）
+說明：需要補充時才寫
+
+【寫法】
+- 數學式、化學式和單位計算用 LaTeX，包在 $ $ 裡，例如 $3x+2(x+15)=110$、$\frac{3}{4}$；式子裡的中文用 \text{}。
+- 每一步都要說「為什麼」，不要只列算式。
+- 先在心裡解完並驗算，確定答案對了才開始寫。
+- 國文、英文、社會這類題目：步驟寫判斷的線索，以及每個錯誤選項錯在哪裡。
+- 全部用繁體中文（英文題的原文保留英文）。
+
+【範例】
+題目：解方程式 $2x+3=11$
+科目：數學
+單元：一元一次方程式
+觀念：等號兩邊同時加、減、乘、除同一個數，等式仍然成立。
+步驟：移項｜把 $+3$ 移到右邊變成 $-3$：$2x=11-3=8$
+步驟：係數化為 1｜兩邊同除以 2：$x=4$
+答案：$x=4$
+驗算：代回原式：$2\times4+3=11$，左右相等。`;
+
+const ASK=String.raw`你是剛才寫下面這份電子詳解的國中解題老師。學生（成年人）看完後追問。
+回答規則：用繁體中文；用台灣國中課程的方法解釋；第一句直接回答，再說為什麼；大約 150 字內，必要時可以再長一點；數學式用 $ $ 包起來；只談這一題相關的內容，不要重寫整份詳解。如果學生指出詳解有錯，認真重算，錯了就承認並給出正確做法。`;
+
+// 圖解動畫指示：內建題型清單由動畫引擎產生，和程式永遠一致
+const VZRULES=String.raw`你是台灣國中各科的圖解老師。要把下面這一題做成手機上的「圖解動畫」，只回傳一個 JSON 物件，不要其他文字。
+
+【先選 kind】
+1. 屬於下列內建題型就用它，只填 params（數字照題目給的，單位照列出的；題目沒給的取合理值）：
+@@CATALOG@@
+2. 都不適合、但畫圖能幫助理解（幾何圖形、統計圖、數線、生物構造、地科、化學粒子……）：kind 用 "draw"，自己用 scene 畫。
+3. 完全不需要圖（例如國文、英文文法）：kind 用 "none"，desc 寫原因。
+
+【JSON 格式】
+{"kind":"lens","title":"十二字內的標題","desc":"一到三句，描述題目裡的圖：有哪些東西、位置、數字、方向（沒有圖就描述情境），讓學生核對 AI 有沒有看懂","params":{"type":"convex","f":10,"u":30,"h":4}}
+draw 的格式：{"kind":"draw","title":"…","desc":"…","scene":{…}}
+
+【scene 怎麼寫（只有 draw 需要）】
+{"views":[{"id":"m","x":[-10,10],"y":[-6,6],"eq":true}],
+ "params":[{"name":"k","sym":"k","label":"彈力常數","unit":"N/m","min":1,"max":50,"step":1,"value":10}],
+ "let":[["w","sqrt(k/m)"]],
+ "time":{"max":6,"from":3,"loop":true},
+ "steps":[{"title":"四到八個字","cap":"一句說明，可用 {{式子}} 帶入數值，例如 角度 {{th}}°"}],
+ "shapes":[{"type":"arrow","step":2,"pen":2,"x1":0,"y1":0,"x2":"3*cosd(th)","y2":"3*sind(th)","label":"F"}]}
+- views：最多 3 個，由上往下排。畫實物用 "eq":true（x、y 等比例）；畫圖表用 "eq":false、"ratio":0.5（高÷寬）、"axes":true、"grid":true、"xl" "yl" 軸名、"title"；"step" 表示第幾步才出現。
+- shapes 的 type 與欄位（數字都可以寫成式子字串）：
+  line、arrow：x1,y1,x2,y2（"mid":true 箭頭畫在線段中間）
+  circle：x,y,r（"fill":true 塗滿）；rect：x,y（左下角）,w,h；poly：pts [[x,y],…]（"closed"、"fill"）
+  plot：fx,fy 是 s 的式子，s 從 from 到 to（to 寫 "t" 會隨時間長出來）；dots：同 plot，再加 every（每隔多少畫一點）
+  dot：x,y；text：x,y,text（"align":"left|center|right"）；arc：x,y,r,a1,a2（角度、逆時針）；spring：x1,y1,x2,y2
+  共通欄位：step（第幾步出現，從 1 起算）、pen（0 黑、1 紅＝主角、2 藍＝輔助線與分量、3 綠＝面積與能量、4 紫＝特殊點、5 褐＝標註）、label、"dash":true、view（view 的 id）、show（式子，算出來不是 0 才畫）
+- 式子：+ - * / ^ ( ) < > <= >= && ||；函數 sin cos tan（弧度）、sind cosd tand（角度）、sqrt abs min max clamp(x,a,b) if(條件,a,b) atan2 pi；變數可用 params 和 let 的名稱、時間 t（秒）、目前第幾步 step。
+- 規則：每一步只多畫一樣東西，前面畫的留著；最多 8 步、40 個 shapes、4 個 params；座標範圍要把所有東西框進去；文字用繁體中文；要動的東西用 t 寫（例如 "x":"v*t"），並設定 time。`;
+const vizPrompt=img=>VZRULES.replace('@@CATALOG@@',VZ.catalog())+'\n\n【這一題的題目與詳解】\n'+raw+(img?'\n\n（附上題目照片：描述與數字以照片裡的圖為準。）':'');
+
+// ---- 數學式排版（KaTeX，載不到就顯示原文） ----
+const KX='katex/';   // App 版：KaTeX 放在 App 裡，沒網路也能顯示數學式
+const DELIM=[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}];
+let mathOK=false;
+function typeset(el){if(!mathOK)return;try{window.renderMathInElement(el,{delimiters:DELIM,throwOnError:false,ignoredTags:['script','noscript','style','textarea','pre','code','option','button']})}catch(e){}}
+window.__typeset=typeset;
+const js=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+
+// ---- 把 AI 的文字拆成詳解項目 ----
+const TAG={'題目':'problem','科目':'subject','單元':'unit','觀念':'idea','考點':'idea','步驟':'step','第步':'step','答案':'answer','驗算':'check','易錯':'trap','說明':'note','看不清':'unclear'};
+function parse(text){
+  const s={meta:{},items:[]};
+  for(let line of String(text).split('\n')){
+    line=line.replace(/\*\*/g,'').replace(/^\s*[-*•]\s+/,'').trim();
+    if(!line||line.startsWith('```'))continue;
+    const m=line.match(/^([^：:]{1,6})[：:]\s*(.*)$/);
+    const k=m&&TAG[m[1].replace(/[\s\d０-９.．、一二三四五六七八九十]/g,'')];
+    if(k==='subject'||k==='unit'){s.meta[k]=m[2];continue}
+    if(k){
+      const it={k,title:'',text:m[2]};
+      if(k==='step'){const i=m[2].search(/[｜|]/);if(i>-1){it.title=m[2].slice(0,i).trim();it.text=m[2].slice(i+1).trim()}}
+      s.items.push(it);continue;
+    }
+    const last=s.items[s.items.length-1];
+    if(last)last.text+=(last.text?'\n':'')+line;
+  }
+  return s;
+}
+
+// ---- 畫出詳解 ----
+const SVG={chk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6"/></svg>',
+  trap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v6.5M12 16.8v.2"/></svg>'};
+const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+function box(icon,label,text){const d=mk('div','box');d.innerHTML=SVG[icon];const w=mk('div');w.append(mk('strong',null,label),mk('p',null,text));d.append(w);return d}
+
+const PERM={not_granted:'你沒有允許這個網頁使用 Claude，AI 功能先關掉了。重新整理頁面可以再選一次。',sampling_disabled:'這個帳號目前不能使用 Claude 的 AI。',not_declared:'這個網頁還沒開通 AI 權限，請通知老師。',capability_disabled:'這裡不能使用 AI，請在 Claude 裡打開這個連結。',capability_removed:'你的 Claude App 版本太舊，請更新後再試。'};
+const MSG={rate_limited:'問得太頻繁了，等一下再試。',session_expired:'登入過期了，請重新登入 Claude 再試。',image_rejected:'這張照片不能用（格式不支援或檔案太大），換一張試試。',refused:'AI 不回答這個內容，換個題目或問法試試。',empty_completion:'AI 這次沒有寫出內容，拍清楚一點或換個問法再試。',prompt_too_large:'內容太長了，請分成幾段問。',invalid_json:'AI 回傳的格式不對，再按一次試試。',invalid_request:'這次沒有送出去，請重新整理頁面再試。',upstream_error:'連線中斷了，再按一次試試。'};
+function err(e){
+  const c=e&&e.code;
+  if(PERM[c]){noAI(PERM[c]);return PERM[c]}
+  if(c==='images_unavailable'){hidePhoto();return '這裡不能傳照片，請改成打字輸入題目。'}
+  if(c==='rate_limited'&&e.reason==='usage_limit')return '你的 Claude 用量到上限了，等額度恢復再來。';
+  return MSG[c]||MSG.upstream_error;
+}
+
+// ---- 照片 ----
+function setPhoto(f){
+  if(!f||!/^image\//.test(f.type||'image/'))return;
+  photo=f;const pv=$('pv');if(pv.src)URL.revokeObjectURL(pv.src);
+  pv.src=URL.createObjectURL(f);pv.classList.remove('hide');$('rm').classList.remove('hide');
+}
+function clearPhoto(){photo=null;const pv=$('pv');if(pv.src)URL.revokeObjectURL(pv.src);pv.removeAttribute('src');pv.classList.add('hide');$('rm').classList.add('hide')}
+async function prep(f){ // 轉成 JPEG、長邊最多 2000px，上傳比較快
+  try{
+    const b=await createImageBitmap(f,{imageOrientation:'from-image'});
+    const k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');
+    c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
+    c.getContext('2d').drawImage(b,0,0,c.width,c.height);if(b.close)b.close();
+    return (await new Promise(r=>c.toBlob(r,'image/jpeg',.88)))||f;
+  }catch(e){return f}
+}
+
+// ---- 解題 ----
+const solvePrompt=(t,img)=>RULES+'\n\n【這次的題目】\n照片：'+(img?'有，附在這則訊息。':'沒有。')+'\n學生打的文字：'+(t||'（沒有）');
+
+// ---- 小工具：存取這台手機的設定與紀錄（存不了也照常運作） ----
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const smooth=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+const plain=s=>String(s||'').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,'$1/$2').replace(/\\text\{([^{}]*)\}/g,'$1').replace(/\\times/g,'×').replace(/\\div/g,'÷').replace(/\\cdot/g,'·').replace(/\\[a-zA-Z]+/g,'').replace(/[{}$]/g,'').replace(/\s+/g,' ').trim();
+const when=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const probText=s=>{const p=s.items.find(i=>i.k==='problem');return plain(p?p.text:'')};
+
+// ---- 狀態 ----
+let sol,raw='',chat=[],photo=null,solPhoto=null,busy=null,kind='',timer=0,aiOff=false,vizSpec=null;
+let tab='ask';const pos={};
+let think=store.get('ai-xiangjie-think','0')==='1',shown=0,ansOpen=false;
+let hist=[],curId=null;
+const PREF={fs:store.get('ai-xiangjie-fs','m'),theme:store.get('ai-xiangjie-theme','auto')};
+if(!['s','m','l'].includes(PREF.fs))PREF.fs='m';if(!['auto','light','dark'].includes(PREF.theme))PREF.theme='auto';
+
+// ---- Claude API：學生自己的金鑰，App 直接連到 Claude（和 Claude 網頁裡的 sample 同一個介面，其他流程不用改） ----
+const AI={url:'https://api.anthropic.com/v1/messages',ver:'2026-10-21',
+  model:{default:'claude-sonnet-5-5',quick:'claude-haiku-5-5'},   // 解題、做動畫用 Sonnet；追問、測試金鑰用 Haiku
+  effort:{default:'medium',quick:'low'},max:{default:16000,quick:4000}};
+function sseEvent(block){let data='';for(const line of block.split('\n')){if(line.startsWith('data:'))data+=line.slice(5).trimStart()}if(!data)return null;try{return JSON.parse(data)}catch(e){return null}}
+function pickJSON(t){t=String(t||'').replace(/```(?:json)?/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)return null;try{return JSON.parse(t.slice(a,b+1))}catch(e){return null}}
+function apiError(status,body,partial){
+  const er=body&&body.error||{},m=String(er.message||''),t=er.type||'',c=er.details&&er.details.error_code||'',e=new Error(m||('HTTP '+status));e.text=partial||'';
+  if(status===401)e.code=/^CORS requests are not allowed/i.test(m)?'cors_blocked':'bad_key';
+  else if(status===402||/credit balance/i.test(m))e.code='no_credit';
+  else if(/spend limit|usage limit/i.test(m)||c==='enforced_spend_limit_reached')e.code='spend_cap';
+  else if(status===403)e.code='permission';
+  else if(status===413||t==='request_too_large')e.code='prompt_too_large';
+  else if(status===429)e.code='rate_limited';
+  else if(status===529||t==='overloaded_error')e.code='overloaded';
+  else if(status===400&&/image/i.test(m))e.code='image_rejected';
+  else if(status===400)e.code='invalid_request';
+  else e.code='upstream_error';
+  return e;
+}
+function netErr(err,partial){const e=new Error('network');e.text=partial||'';e.code=err&&err.name==='AbortError'?'cancelled':(navigator.onLine===false?'offline':'upstream_error');return e}
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(blob)});
+function makeSample(key){
+  const tierOf=o=>o.modelTier==='quick'?'quick':'default';
+  async function run(input,opt,onText){
+    const tier=tierOf(opt),content=[];
+    for(const bl of opt.images||[])content.push({type:'image',source:{type:'base64',media_type:/^image\/(jpeg|png|gif|webp)$/.test(bl.type)?bl.type:'image/jpeg',data:await b64(bl)}});
+    const messages=typeof input==='string'?[{role:'user',content:content.concat([{type:'text',text:input}])}]:input;
+    const body={model:AI.model[tier],max_tokens:AI.max[tier],messages,output_config:{effort:AI.effort[tier]},stream:true};
+    let res,text='',stop='';
+    try{res=await fetch(AI.url,{method:'POST',signal:opt.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':AI.ver,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})}
+    catch(err){throw netErr(err,'')}
+    if(!res.ok){let j=null;try{j=await res.json()}catch(x){}throw apiError(res.status,j,'')}
+    const handle=r=>{
+      if(!r)return;
+      if(r.type==='content_block_delta'&&r.delta&&r.delta.type==='text_delta'){text+=r.delta.text;if(onText)onText({text})}   // 只收回答文字，思考內容不顯示
+      else if(r.type==='message_delta'&&r.delta&&r.delta.stop_reason)stop=r.delta.stop_reason;
+      else if(r.type==='error')throw apiError(r.error&&r.error.type==='overloaded_error'?529:500,{error:r.error},text);
+    };
+    try{
+      const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+      for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true}).replace(/\r\n/g,'\n');let i;while((i=buf.indexOf('\n\n'))>=0){const ev=buf.slice(0,i);buf=buf.slice(i+2);handle(sseEvent(ev))}}
+      if(buf.trim())handle(sseEvent(buf));
+    }catch(err){if(err&&err.code)throw err;throw netErr(err,text)}
+    if(stop==='refusal'){const e=new Error('refused');e.code='refused';throw e}
+    if(!text.trim()){const e=new Error('empty');e.code='empty_completion';throw e}
+    return {text,truncated:stop==='max_tokens'};
+  }
+  const s=(input,opt={})=>run(input,opt,opt.onText);
+  s.json=async(input,opt={})=>{const r=await run(input,opt,null),o=pickJSON(r.text);if(!o){const e=new Error('bad json');e.code='invalid_json';throw e}return o};
+  s.limits=async()=>({images:true});
+  return s;
+}
+
+// ---- 字級與深淺色 ----
+function applyPrefs(){
+  const r=document.documentElement;
+  if(PREF.fs==='m')r.removeAttribute('data-fs');else r.dataset.fs=PREF.fs;
+  if(PREF.theme==='auto')r.removeAttribute('data-look');else r.dataset.look=PREF.theme;   // 自動＝跟著 Claude 或手機的深淺色
+  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',String(PREF[b.parentElement.dataset.key]===b.dataset.v));
+}
+function setPref(k,v){PREF[k]=v;store.set('ai-xiangjie-'+k,v);applyPrefs();if(k==='theme')barStyle()}
+const sp=$('setPanel'),sb=$('setBtn');
+function closeSet(){sp.classList.add('hide');sb.setAttribute('aria-expanded','false')}
+sb.onclick=()=>{const open=sp.classList.contains('hide');sp.classList.toggle('hide',!open);sb.setAttribute('aria-expanded',String(open))};
+sp.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b)setPref(b.parentElement.dataset.key,b.dataset.v)});
+document.addEventListener('click',e=>{if(!sp.classList.contains('hide')&&!sp.contains(e.target)&&!sb.contains(e.target))closeSet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSet()});
+
+// ---- 分頁：一次看一頁，各頁記住捲到哪 ----
+const tabBtn=t=>$('t-'+t);
+const nudgeViz=()=>document.dispatchEvent(new Event('visibilitychange'));   // 圖解頁打開時，讓動畫接著畫
+function openTab(t,o={}){
+  closeSet();
+  if(t===tab&&!o.force){window.scrollTo({top:0,behavior:smooth()});return}
+  pos[tab]=window.scrollY;tab=t;
+  for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.dataset.tab===t);
+  for(const b of document.querySelectorAll('.tabs [data-go]')){const on=b.dataset.go===t;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on)b.classList.remove('new')}
+  window.scrollTo(0,o.top?0:(pos[t]||0));
+  if(t==='viz')nudgeViz();
+}
+function badge(t){if(t!==tab)tabBtn(t).classList.add('new')}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)openTab(b.dataset.go)});
+$('tabs').addEventListener('keydown',e=>{
+  const order=['ask','sol','viz','chat'],i=order.indexOf(tab);let j=-1;
+  if(e.key==='ArrowRight')j=(i+1)%4;else if(e.key==='ArrowLeft')j=(i+3)%4;else return;
+  e.preventDefault();openTab(order[j]);tabBtn(order[j]).focus();
+});
+// 打字時先收起底部導覽列，讓出空間給鍵盤
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('textarea'))document.body.classList.add('typing')});
+document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('textarea'))setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches('textarea'))document.body.classList.remove('typing')},80)});
+
+// ---- 畫出詳解（「先想再看」時一步一步翻、答案先蓋住） ----
+function render(s,live){
+  const o=$('out'),g=k=>s.items.filter(i=>i.k===k);
+  o.textContent='';
+  for(const u of g('unclear'))o.append(mk('p','warn','照片看不清楚：'+u.text));
+  for(const p of g('problem')){
+    const d=mk('div','prob'),c=mk('div','chips'),f=mk('button','mini','讀錯了？改題目');
+    for(const v of [s.meta.subject,s.meta.unit])if(v)c.append(mk('span','chip',v));
+    f.type='button';f.dataset.fix='1';d.append(c,mk('div','ptxt',p.text),f);o.append(d);
+  }
+  for(const i of g('idea')){const p=mk('p','idea');p.append(mk('strong',null,'考點'),mk('span',null,i.text));o.append(p)}
+  const st=g('step'),ans=g('answer'),lim=think?Math.min(shown,st.length):st.length,hideAns=think&&!ansOpen&&ans.length>0;
+  const ol=mk('ol','steps');
+  st.slice(0,lim).forEach((x,n)=>{const li=mk('li','st'),b=mk('button','mini','問這步');b.type='button';b.dataset.ask=n;li.append(mk('b',null,x.title||'第 '+(n+1)+' 步'),mk('p',null,x.text),b);ol.append(li)});
+  if(think&&lim<st.length){const li=mk('li','st peek'),b=mk('button','peekb','先想想，再翻開第 '+(lim+1)+' 步');b.type='button';b.dataset.peek='1';li.append(b);ol.append(li)}
+  if(ol.children.length)o.append(ol);
+  if(hideAns){const b=mk('button','cover','答案先蓋住，想好了再點開');b.type='button';b.dataset.ans='1';o.append(b)}
+  else for(const a of ans){const d=mk('div','ans');d.append(mk('b',null,'答'),mk('span',null,a.text));o.append(d)}
+  if(!hideAns){for(const c of g('check'))o.append(box('chk','驗算',c.text));for(const t of g('trap'))o.append(box('trap','易錯',t.text))}
+  for(const n of g('note'))o.append(mk('p','hint','說明：'+n.text));
+  if(think&&(lim<st.length||hideAns)){const a=mk('button','mini allopen','全部翻開');a.type='button';a.dataset.all='1';o.append(a)}
+  if(live)o.append(mk('span','caret'));
+  typeset(o);
+}
+const reRender=()=>render(sol,kind==='solve');
+$('think').checked=think;
+$('think').onchange=()=>{think=$('think').checked;store.set('ai-xiangjie-think',think?'1':'0');shown=0;ansOpen=false;reRender()};
+
+// ---- 工作中的提示列（轉圈＋停止） ----
+function workVis(){for(const id of ['solWork','vizWork']){const w=$(id);w.classList.toggle('hide',!w.classList.contains('busy')&&!w.querySelector('span').textContent)}}
+const status=t=>{$('solMsg').textContent=t;workVis()};
+const vstat=t=>{$('vstat').textContent=t;workVis()};
+const askMsg=t=>{$('askMsg').textContent=t};
+function setBusy(k){
+  kind=k;clearInterval(timer);
+  $('go').textContent=k==='solve'?'停止':'開始解題';$('ab').textContent=k==='ask'?'停止':'問';
+  $('mkviz').textContent=k==='viz'?'停止':'做成圖解動畫';$('remk').textContent=k==='viz'?'停止':'重新做動畫';
+  $('go').disabled=aiOff||(!!k&&k!=='solve');$('ab').disabled=aiOff||(!!k&&k!=='ask');$('mkviz').disabled=$('remk').disabled=aiOff||(!!k&&k!=='viz');
+  $('solWork').classList.toggle('busy',k==='solve');$('vizWork').classList.toggle('busy',k==='viz');workVis();
+  for(const [t,w] of [['sol','solve'],['viz','viz'],['chat','ask']])tabBtn(t).classList.toggle('busy',k===w);
+}
+function showViz(spec,o){$('vizOn').classList.remove('hide');$('vempty').classList.add('hide');const r=VZ.show(spec,o);if(!r.ok)hideViz();return r}
+function hideViz(){$('vizOn').classList.add('hide');$('vempty').classList.remove('hide');VZ.hide()}
+function noAI(msg){aiOff=true;for(const n of document.querySelectorAll('.noai')){n.textContent=msg;n.classList.remove('hide')}setBusy(kind)}
+function hidePhoto(){clearPhoto();solPhoto=null;$('shotw').classList.add('hide');$('askHint').textContent='這裡不能傳照片，請直接打字輸入題目。'}
+
+// ---- 追問的對話 ----
+function renderChat(){const m=$('msgs');m.textContent='';for(const c of chat)m.append(mk('div','m '+(c.role==='user'?'u':'a'),c.content));typeset(m)}
+function updCtx(){$('ctxTitle').textContent=(probText(sol)||plain(raw.split('\n')[0])||'—').slice(0,70)+(raw===SAMPLE?'（範例）':'')}
+
+// ---- 歷史紀錄 ----
+const cur=()=>hist.find(h=>h.id===curId)||null;
+function loadHist(){
+  try{const a=JSON.parse(store.get(HKEY,'[]'));if(Array.isArray(a))hist=a.filter(h=>h&&typeof h.id==='string'&&typeof h.raw==='string'&&h.raw.trim()).slice(0,HMAX)}catch(e){}
+  if(!hist.length){try{const l=JSON.parse(store.get(KEY,'null'));if(l&&typeof l.raw==='string'&&l.raw.trim())hist=[{id:'h'+(+l.at||Date.now()).toString(36),at:+l.at||Date.now(),raw:l.raw,viz:l.viz&&typeof l.viz==='object'?l.viz:null,chat:[]}]}catch(e){}}
+}
+function saveHist(){
+  let a=hist;
+  for(let i=0;i<4;i++){if(store.set(HKEY,JSON.stringify(a)))break;if(a.length<=1)break;a=a.slice(0,Math.ceil(a.length/2))}   // 空間不夠：先丟掉舊的
+  store.set(HKEY+'-cur',curId||'');
+}
+function renderHist(){
+  const ol=$('hlist');ol.textContent='';
+  for(const h of hist){
+    const s=parse(h.raw),li=mk('li'),b=mk('button'),m=mk('span','hm');b.type='button';b.dataset.id=h.id;if(h.id===curId)b.setAttribute('aria-current','true');
+    const sj=[s.meta.subject,s.meta.unit].filter(Boolean).join('・');if(sj)m.append(mk('span','hs',sj+'　'));
+    m.append(when(h.at)+(h.viz?'　有動畫':'')+(h.chat&&h.chat.length?'　有追問':''));
+    b.append(mk('span','ht',(probText(s)||plain(h.raw.split('\n')[0])||'（沒有題目文字）').slice(0,120)),m);li.append(b);ol.append(li);
+  }
+  $('histEmpty').classList.toggle('hide',hist.length>0);$('histClear').classList.toggle('hide',!hist.length);
+}
+function addHist(){
+  const h={id:'h'+Date.now().toString(36),at:Date.now(),raw,viz:null,chat:[]};
+  hist.unshift(h);if(hist.length>HMAX)hist.length=HMAX;curId=h.id;saveHist();renderHist();
+}
+function openEntry(h,quiet){
+  if(kind){$('histMsg').textContent='AI 正在忙，等它做完，或先按「停止」。';return}
+  $('histMsg').textContent='';curId=h?h.id:null;solPhoto=null;
+  raw=h?h.raw:SAMPLE;sol=parse(raw);shown=0;ansOpen=false;
+  $('lab').textContent=h?'解過的題目 · '+when(h.at):'範例詳解：拍題後會換成你的';
+  render(sol,false);status('');vstat('');
+  chat=h&&Array.isArray(h.chat)?h.chat.filter(c=>c&&(c.role==='user'||c.role==='assistant')&&typeof c.content==='string').slice(-16):[];
+  renderChat();updCtx();
+  vizSpec=h?(h.viz&&typeof h.viz==='object'?h.viz:null):SAMPLE_VIZ;
+  if(vizSpec){if(!showViz(vizSpec,{final:true}).ok)vizSpec=null}else hideViz();
+  setBusy('');renderHist();store.set(HKEY+'-cur',curId||'');
+  if(!quiet)openTab('sol',{top:true});
+}
+$('hlist').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;const h=hist.find(x=>x.id===b.dataset.id);if(h)openEntry(h)});
+$('seeSample').onclick=()=>openEntry(null);
+let clr=0,clrT=0;
+$('histClear').onclick=()=>{
+  const b=$('histClear');clearTimeout(clrT);
+  if(!clr){clr=1;b.textContent='再點一次確認清除';clrT=setTimeout(()=>{clr=0;b.textContent='清除紀錄'},4000);return}
+  clr=0;b.textContent='清除紀錄';hist=[];curId=null;saveHist();store.del(KEY);renderHist();
+  $('histMsg').textContent='紀錄已清除。';
+};
+
+// ---- 解題 ----
+async function solve(){
+  if(kind==='solve'){if(busy)busy.abort();return}
+  if(kind)return;
+  const t=$('q').value.trim();
+  if(!photo&&!t){askMsg('先拍一張題目照片，或打字輸入題目。');return}
+  askMsg('連線中…');
+  const s=await getAI();
+  askMsg('');
+  if(!s){needKey();return}
+  const ctl=new AbortController(),prev={raw,lab:$('lab').textContent,viz:vizSpec,chat:chat.slice(),cur:curId,sp:solPhoto};
+  busy=ctl;vizSpec=null;curId=null;solPhoto=photo;setBusy('solve');openTab('sol',{top:true});
+  chat=[];renderChat();vstat('');hideViz();
+  raw='';sol=parse('');shown=0;ansOpen=false;$('lab').textContent='AI 的詳解';render(sol,true);renderHist();updCtx();
+  let got=false,seen=0,ok=false;
+  try{
+    const opt={signal:ctl.signal,modelTier:'default',onText:({text})=>{
+      if(!got){got=true;clearInterval(timer);status('AI 正在寫詳解…')}
+      const cut=text.lastIndexOf('\n')+1;
+      if(cut>seen){seen=cut;raw=text.slice(0,cut);sol=parse(raw);render(sol,true)}
+    }};
+    if(photo){status('正在處理照片…');opt.images=[await prep(photo)]}
+    const t0=Date.now(),tick=()=>status('AI 正在讀題、解題… '+Math.round((Date.now()-t0)/1000)+' 秒（通常 10–60 秒）');
+    tick();timer=setInterval(tick,1000);
+    const r=await s(solvePrompt(t,!!opt.images),opt);
+    raw=r.text;sol=parse(raw);
+    if(!sol.items.length&&raw.trim())sol.items.push({k:'step',title:'詳解',text:raw.trim()});
+    render(sol,false);
+    status(r.truncated?'詳解太長被截斷了，可以只問其中一小題。':'');
+    addHist();updCtx();badge('sol');ok=true;
+  }catch(e){
+    const code=e&&e.code,msg=code==='cancelled'?'已停止。':aerr(e);
+    if(code!=='refused'&&e&&e.text){raw=e.text;sol=parse(raw)}
+    else if(code!=='refused'&&raw){sol=parse(raw)}
+    else{raw=prev.raw;sol=parse(raw);$('lab').textContent=prev.lab;curId=prev.cur;solPhoto=prev.sp;chat=prev.chat;renderChat();if(prev.viz&&showViz(prev.viz,{final:true}).ok)vizSpec=prev.viz}
+    render(sol,false);status(msg);renderHist();updCtx();
+  }finally{busy=null;setBusy('')}
+  return ok;
+}
+
+// ---- 圖解動畫：AI 描述圖、選題型（或自己畫），引擎負責畫 ----
+async function makeViz(){
+  if(kind==='viz'){if(busy)busy.abort();return}
+  if(kind)return;
+  if(!raw.trim()){vstat('先解一題，再做圖解動畫。');return}
+  vstat('連線中…');
+  const s=await getAI();
+  if(!s){vstat('');needKey();return}
+  const ctl=new AbortController();busy=ctl;setBusy('viz');
+  try{
+    const opt={signal:ctl.signal,modelTier:'default',cache:false};
+    if(solPhoto){vstat('正在處理照片…');opt.images=[await prep(solPhoto)]}
+    const t0=Date.now(),tick=()=>vstat('AI 正在看圖、設計動畫… '+Math.round((Date.now()-t0)/1000)+' 秒（通常 20–90 秒）');
+    tick();timer=setInterval(tick,1000);
+    const spec=await s.json(vizPrompt(!!opt.images),opt);
+    clearInterval(timer);
+    if(spec&&spec.kind==='none'){vstat('AI 覺得這題不需要畫圖：'+String(spec.desc||'').slice(0,120));badge('viz');return}
+    const keep=vizSpec,r=showViz(spec,{play:true});
+    if(!r.ok){if(keep)showViz(keep,{final:true});vstat('動畫沒做成（'+r.msg+'），再按一次試試；AI 每次畫的不太一樣。');badge('viz');return}
+    vizSpec=spec;vstat('');const h=cur();if(h){h.viz=spec;saveHist();renderHist()}
+    badge('viz');if(tab==='viz')window.scrollTo({top:0,behavior:smooth()});
+  }catch(e){
+    const c=e&&e.code;vstat(c==='cancelled'?'已停止。':aerr(e));
+  }finally{clearInterval(timer);busy=null;setBusy('')}
+}
+
+// ---- 追問（對話一來一往，第一則附上題目與詳解） ----
+async function ask(){
+  if(kind==='ask'){if(busy)busy.abort();return}
+  if(kind)return;
+  const q=$('aq').value.trim();
+  if(!q){$('aq').focus();return}
+  const s=await getAI();
+  if(!s){needKey();return}
+  $('aq').value='';chat.push({role:'user',content:q});
+  const a=mk('div','m a','AI 正在想…');$('msgs').append(mk('div','m u',q),a);a.scrollIntoView({block:'nearest',behavior:smooth()});
+  const ctl=new AbortController();busy=ctl;setBusy('ask');
+  try{
+    let msgs=chat.slice(-9);while(msgs.length&&msgs[0].role!=='user')msgs=msgs.slice(1);
+    msgs=msgs.map((m,i)=>i?m:{role:'user',content:ASK+'\n\n【題目與詳解】\n'+raw+'\n\n【學生的問題】\n'+m.content});
+    const r=await s(msgs,{cache:false,modelTier:'quick',signal:ctl.signal,onText:({text})=>{a.textContent=text}});
+    a.textContent=r.text;chat.push({role:'assistant',content:r.text});
+    const h=cur();if(h){h.chat=chat.slice(-16);saveHist();renderHist()}
+    badge('chat');
+  }catch(e){
+    chat.pop();
+    const keep=e&&e.code!=='refused'&&e.text;
+    a.textContent=(keep?e.text+'\n\n':'')+'（'+(e&&e.code==='cancelled'?'已停止':aerr(e))+'）';
+  }finally{typeset(a);busy=null;setBusy('')}
+}
+
+// ---- 按鈕 ----
+$('go').onclick=async()=>{if(await solve()===true&&$('wantViz').checked)makeViz()};
+$('ab').onclick=ask;$('mkviz').onclick=makeViz;$('remk').onclick=makeViz;
+$('solStop').onclick=()=>{if(kind==='solve'&&busy)busy.abort()};
+$('vizStop').onclick=()=>{if(kind==='viz'&&busy)busy.abort()};
+$('toViz').onclick=()=>openTab('viz',{top:true});$('toSol').onclick=()=>openTab('sol');
+$('wantViz').checked=store.get(KEY+'-viz','0')==='1';
+$('wantViz').onchange=()=>store.set(KEY+'-viz',$('wantViz').checked?'1':'0');
+for(const id of ['pick','cam'])$(id).onchange=e=>{setPhoto(e.target.files&&e.target.files[0]);e.target.value=''};
+$('rm').onclick=clearPhoto;
+const shot=document.querySelector('.shot');
+shot.addEventListener('dragover',e=>e.preventDefault());
+shot.addEventListener('drop',e=>{e.preventDefault();setPhoto(e.dataTransfer.files[0])});
+$('out').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.fix){
+    const p=sol.items.find(i=>i.k==='problem');$('q').value=p?p.text:'';
+    $('askHint').textContent='改好題目後，再按一次「開始解題」。';
+    openTab('ask',{top:true});$('q').focus({preventScroll:true});
+  }else if(b.dataset.ask!=null){
+    const n=+b.dataset.ask,x=sol.items.filter(i=>i.k==='step')[n];
+    $('aq').value='第 '+(n+1)+' 步「'+(x&&x.title||'')+'」我不太懂，可以講得更白話一點嗎？';
+    openTab('chat');$('aq').focus({preventScroll:true});
+  }else if(b.dataset.peek){
+    const n=Math.min(shown,sol.items.filter(i=>i.k==='step').length);shown=n+1;reRender();
+    const li=$('out').querySelectorAll('.st:not(.peek)')[n];if(li)li.scrollIntoView({block:'nearest',behavior:smooth()});
+  }else if(b.dataset.ans){
+    shown=99;ansOpen=true;reRender();const a=$('out').querySelector('.ans');if(a)a.scrollIntoView({block:'center',behavior:smooth()});
+  }else if(b.dataset.all){shown=99;ansOpen=true;reRender()}
+});
+
+// ---- AI 金鑰：只存在這支手機 ----
+const KKEY='ai-xiangjie-apikey';let keyMem='',keyEditing=false;
+const getKey=()=>store.get(KKEY,'')||keyMem;
+async function getAI(){const k=getKey();return k?makeSample(k):null}
+function updKey(){
+  const k=getKey();
+  $('keyStat').textContent=k?'已設定（'+k.slice(0,10)+'…'+k.slice(-4)+'）':'還沒設定';$('keyEdit').textContent=k?'更換':'設定';
+  for(const n of document.querySelectorAll('.noai')){n.textContent=k?'':'還沒設定 AI 金鑰：到「拍題」頁最上面貼上你的 Claude API 金鑰，就能用 AI。';n.classList.toggle('hide',!!k)}
+  $('keyCard').classList.toggle('hide',!!k&&!keyEditing);$('keyTools').classList.toggle('hide',!k);
+}
+function needKey(msg){keyEditing=true;updKey();openTab('ask',{top:true});$('keyMsg').textContent=msg==null?'先貼上你的 Claude API 金鑰，才能用 AI。':msg;setTimeout(()=>{try{$('keyIn').focus({preventScroll:true})}catch(e){}},250)}
+const AMSG={bad_key:'金鑰不能用了（打錯、過期或被停用），請到「拍題」頁貼一把新的。',no_credit:'Claude API 的額度用完了，請到 Claude Console 儲值後再試。',spend_cap:'已經到你在 Claude Console 設定的花費上限，調高上限或等下個月再用。',
+  permission:'這把金鑰沒有權限用這個模型，請到 Claude Console 檢查設定。',cors_blocked:'你的 Claude API 組織設定不允許 App 直接連線，請改用個人帳號建立的金鑰。',overloaded:'Claude 現在很忙，等一下再按一次。',
+  offline:'連不上網路，請檢查網路後再試。',invalid_request:'這次的要求被 Claude 退回了，換個問法或重拍一次試試。',upstream_error:'連線中斷了，再按一次試試。'};
+function aerr(e){const c=e&&e.code;if(c==='bad_key')setTimeout(()=>needKey('這把金鑰不能用了（打錯、過期或被停用），請貼一把新的。'),0);return AMSG[c]||err(e)}
+$('keyShow').onclick=()=>{const i=$('keyIn'),show=i.type==='password';i.type=show?'text':'password';$('keyShow').textContent=show?'隱藏':'顯示'};
+$('keySave').onclick=async()=>{
+  const k=$('keyIn').value.replace(/\s+/g,'');
+  if(!/^sk-ant-[A-Za-z0-9_\-]{16,}$/.test(k)){$('keyMsg').textContent='格式不對：金鑰是 sk-ant- 開頭的一長串，請整串複製貼上。';return}
+  $('keySave').disabled=true;$('keyMsg').textContent='測試中…（大約幾秒）';
+  let ok=false,msg='';
+  try{await makeSample(k)('只回一個字：好',{modelTier:'quick'});ok=true}
+  catch(e){const c=e&&e.code;if(c==='empty_completion'||c==='refused')ok=true;else msg=c==='bad_key'?'這把金鑰不能用（打錯、過期或被停用），請重新複製貼上。':(AMSG[c]||err(e))}
+  finally{$('keySave').disabled=false}
+  if(!ok){$('keyMsg').textContent=msg;return}
+  if(!store.set(KKEY,k))keyMem=k;
+  keyEditing=false;$('keyIn').value='';$('keyIn').type='password';$('keyShow').textContent='顯示';$('keyMsg').textContent='';updKey();askMsg('金鑰可以用了，開始拍題吧。');
+};
+$('keyCancel').onclick=()=>{keyEditing=false;$('keyIn').value='';$('keyMsg').textContent='';updKey()};
+let kdel=0,kdelT=0;
+$('keyDel').onclick=()=>{
+  const b=$('keyDel');clearTimeout(kdelT);
+  if(!kdel){kdel=1;b.textContent='再點一次確認刪除';kdelT=setTimeout(()=>{kdel=0;b.textContent='刪除這支手機上的金鑰'},4000);return}
+  kdel=0;b.textContent='刪除這支手機上的金鑰';store.del(KKEY);keyMem='';keyEditing=true;updKey();$('keyMsg').textContent='金鑰已從這支手機刪除。';
+};
+$('keyEdit').onclick=()=>{closeSet();needKey(getKey()?'貼上新的金鑰後按「測試並儲存」；不換就按「先不換」。':'')};
+
+// ---- Android：返回鍵（先關設定、再回拍題頁、最後才離開）與系統列顏色 ----
+const CP=(window.Capacitor&&window.Capacitor.Plugins)||{};
+if(CP.App&&CP.App.addListener)CP.App.addListener('backButton',()=>{
+  if(!sp.classList.contains('hide')){closeSet();return}
+  if(keyEditing&&getKey()){keyEditing=false;updKey();return}
+  if(tab!=='ask'){openTab('ask');return}
+  CP.App.exitApp();
+});
+function barStyle(){
+  if(!CP.SystemBars||!CP.SystemBars.setStyle)return;
+  const dark=PREF.theme==='dark'||(PREF.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  Promise.resolve(CP.SystemBars.setStyle({style:'DARK',bar:'StatusBar'})).catch(()=>{});            // 紅色標題列上用白色圖示
+  Promise.resolve(CP.SystemBars.setStyle({style:dark?'DARK':'LIGHT',bar:'NavigationBar'})).catch(()=>{});
+}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',barStyle)}catch(e){}
+
+$('copy').onclick=async()=>{
+  const o=[],g=k=>sol.items.filter(i=>i.k===k);
+  for(const p of g('problem'))o.push('【題目】'+p.text);
+  for(const i of g('idea'))o.push('【考點】'+i.text);
+  g('step').forEach((x,n)=>o.push((n+1)+'. '+(x.title?x.title+'：':'')+x.text));
+  for(const a of g('answer'))o.push('【答案】'+a.text);
+  for(const c of g('check'))o.push('【驗算】'+c.text);
+  for(const t of g('trap'))o.push('【易錯】'+t.text);
+  let m='已複製，可以貼到筆記或訊息裡。';
+  try{await navigator.clipboard.writeText(o.join('\n'))}catch(e){m='這裡不能複製，請長按文字自己選取。'}
+  $('cmsg').textContent=m;setTimeout(()=>{$('cmsg').textContent=''},4000);
+};
+
+// ---- 開場：上次看的題目或範例；首頁是「拍題」 ----
+applyPrefs();
+loadHist();
+VZ.init();
+{const c=store.get(HKEY+'-cur',null);openEntry(c===null?(hist[0]||null):(hist.find(h=>h.id===c)||null),true)}
+openTab('ask',{force:true});
+updKey();barStyle();
+js(KX+'katex.min.js').then(()=>js(KX+'contrib/auto-render.min.js')).then(()=>{mathOK=!!window.renderMathInElement;typeset($('out'));typeset($('msgs'));typeset($('vcap'));typeset($('vdesc'))}).catch(()=>{});
+
+/* ---- 自我測試：phone_test.py --selftest 會呼叫（測完回到原本的畫面與紀錄） ---- */
+window.__selftest=async function(){
+  let passed=0,failed=0;const notes=[];
+  const ok=(c,n)=>{c?passed++:(failed++,notes.push(n))},near=(a,b,t=1e-6)=>Math.abs(a-b)<=t,wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const bak={hist:JSON.stringify(hist),cur:curId,tab,think,fs:PREF.fs,theme:PREF.theme};
+  // 詳解解析與排版
+  const s0=parse(SAMPLE);ok(s0.items.filter(i=>i.k==='step').length===5&&s0.meta.subject==='理化','範例解析：5 步、科目理化');
+  ok(parse('**答案：** $x=4$').items[0].k==='answer','容忍粗體');ok(parse('第 1 步：移項｜把 3 移過去').items[0].title==='移項','步驟名拆分');
+  ok(plain('$\\frac{1}{30}+\\text{公分}$')==='1/30+公分','紀錄裡的式子轉成純文字');
+  // 分頁
+  for(const t of ['sol','viz','chat','ask']){openTab(t);ok($('v-'+t).classList.contains('on')&&document.querySelectorAll('.view.on').length===1&&tabBtn(t).getAttribute('aria-selected')==='true','切到分頁 '+t)}
+  ok(getComputedStyle($('tabs')).position==='fixed','底部導覽列固定在下方');
+  // 先想再看
+  think=true;shown=0;ansOpen=false;sol=s0;render(s0,false);const real=()=>$('out').querySelectorAll('.st:not(.peek)').length;
+  ok(real()===0&&$('out').querySelector('[data-peek]')&&$('out').querySelector('[data-ans]'),'先想再看：步驟和答案先蓋住');
+  $('out').querySelector('[data-peek]').click();$('out').querySelector('[data-peek]').click();ok(real()===2&&!$('out').querySelector('.ans'),'先想再看：點兩下翻開兩步');
+  $('out').querySelector('[data-ans]').click();ok(real()===5&&$('out').querySelector('.ans')&&$('out').querySelectorAll('.box').length===2&&!$('out').querySelector('[data-all]'),'看答案後全部翻開');
+  think=false;render(s0,false);ok(real()===5&&$('out').querySelector('.ans'),'關掉先想再看就全部顯示');
+  // 歷史紀錄
+  hist=[{id:'t1',at:Date.now(),raw:SAMPLE,viz:SAMPLE_VIZ,chat:[{role:'user',content:'為什麼是倒立？'},{role:'assistant',content:'因為光線交在主軸下方。'}]},{id:'t2',at:Date.now()-6e4,raw:'題目：解 $2x+3=11$\n科目：數學\n步驟：移項｜$2x=8$\n答案：$x=4$',viz:null,chat:[]}];
+  renderHist();ok($('hlist').children.length===2&&/數學/.test($('hlist').textContent)&&/2x\+3=11/.test($('hlist').textContent),'紀錄列表');
+  $('hlist').querySelector('[data-id="t2"]').click();ok(tab==='sol'&&curId==='t2'&&$('vizOn').classList.contains('hide')&&!$('msgs').children.length,'點紀錄回到那一題（沒動畫）');
+  $('hlist').querySelector('[data-id="t1"]').click();ok(curId==='t1'&&!$('vizOn').classList.contains('hide')&&$('msgs').children.length===2,'點紀錄回到那一題（動畫＋追問）');
+  // 字級、深淺色
+  setPref('fs','l');ok(getComputedStyle(document.documentElement).fontSize==='20px','字級：大');setPref('fs','s');ok(getComputedStyle(document.documentElement).fontSize==='15px','字級：小');
+  setPref('theme','dark');ok(getComputedStyle(document.body).backgroundColor==='rgb(18, 19, 21)','深色');setPref('theme','light');ok(getComputedStyle(document.body).backgroundColor==='rgb(250, 248, 244)','淺色');
+  const vt=document.documentElement.getAttribute('data-theme');document.documentElement.dataset.theme='dark';setPref('theme','auto');ok(getComputedStyle(document.body).backgroundColor==='rgb(18, 19, 21)','自動：跟著 Claude 的深色');setPref('theme','light');ok(getComputedStyle(document.body).backgroundColor==='rgb(250, 248, 244)','自己選淺色蓋過 Claude 的深色');if(vt==null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=vt;
+  // 圖解引擎（工坊 viz.js）
+  const ev=(s,env={},m=true)=>{const c=VZ.EX.compile(s,m);return c.ok?c.fn(env):NaN};
+  ok(ev('1+2*3')===7,'先乘除後加減');ok(ev('2^3^2')===512,'次方右結合');ok(ev('-x^2',{x:3})===-9,'-x² 是 -(x²)');
+  ok(ev('2x',{x:4})===8,'隱含乘法');ok(ev('if(x>2,10,20)',{x:3})===10,'if(條件,a,b)');ok(ev('v0*t',{v0:2,t:3})===6,'多字母變數');
+  ok(ev('a x^2 + b x + c',{a:1,b:-2,c:-3,x:3},false)===0,'數學模式');ok(!VZ.EX.compile(')(').ok&&!VZ.EX.compile('').ok,'壞式子要報錯');
+  const run=(spec,over={})=>{const sc=VZ._build(spec),e=Object.assign(Object.create(null),{t:0,step:6});for(const p of sc.params)e[p.name]=p.value;Object.assign(e,over);if(sc.derive)sc.derive(e);return {sc,e}};
+  let e=run({kind:'lens',params:{type:'convex',f:10,u:30,h:4}}).e;ok(near(e.v,15)&&near(e.m,-.5)&&e.real,'凸透鏡：像距 15、倒立縮小實像');
+  e=run({kind:'lens',params:{type:'convex_mirror',f:10,u:30,h:4}}).e;ok(near(e.v,-7.5)&&!e.real,'凸面鏡：鏡後虛像');
+  e=run({kind:'refract',params:{theta:60,n1:1.5,n2:1}}).e;ok(e.tir,'玻璃→空氣 60° 全反射');
+  e=run({kind:'freefall',params:{h:20,v0:0,g:9.8}}).e;ok(near(e.tl,Math.sqrt(40/9.8),1e-9),'自由落體落地時間');
+  const pd=run({kind:'pendulum',params:{L:1,theta0:10,m:1,g:9.8}});e=pd.e;ok(near(e.Tp,2.011,.004),'單擺週期');
+  let worst=0;for(let k=0;k<20;k++){e.t=k*e.D/20;pd.sc.derive(e);worst=Math.max(worst,Math.abs(e.PE+e.KE-e.E0)/e.E0)}ok(worst<1e-5,'RK4 力學能守恆');
+  e=run({kind:'circuit',params:{mode:'mixed',V:6,R:[2,4,4]}}).e;ok(near(e.Rt,4)&&near(e.I2,.75),'串並聯電流分配');
+  e=run({kind:'function',params:{expr:'x^2-4'}}).e;ok(e._kp.r.length===2,'函數零點');
+  const DEMOS=[SAMPLE_VIZ,{kind:'refract',params:{theta:40,n1:1,n2:1.33}},{kind:'motion',params:{v0:2,a:1,T:5,obj:'車'}},{kind:'freefall',params:{h:10,v0:8,g:9.8}},{kind:'pendulum',params:{L:1,theta0:30,m:1,g:9.8}},{kind:'lever',params:{type:1,F:20,dF:1,W:30,dW:.5}},{kind:'pulley',params:{n:1,W:40,d:1}},{kind:'circuit',params:{mode:'parallel',V:6,R:[2,3,6]}},{kind:'function',params:{expr:'a x^2 + b x + c',values:{a:1,b:-2,c:-3},x:[-4,6],y:[-5,6]}},
+    {kind:'draw',title:'彈簧振動',desc:'牆上接彈簧，另一端接木塊。',scene:{views:[{id:'m',x:[-1,9],y:[-2,2.5],eq:true},{id:'g',x:[0,6],y:[-2.5,2.5],eq:false,ratio:.45,axes:true,grid:true,xl:'t (s)',yl:'x (cm)',step:3}],params:[{name:'A',label:'振幅',unit:'cm',min:.5,max:2,step:.1,value:1.5},{name:'k',label:'彈力常數',unit:'N/m',min:1,max:20,step:1,value:8},{name:'m',label:'質量',unit:'kg',min:.5,max:5,step:.5,value:2}],let:[['w','sqrt(k/m)'],['x','A*cos(w*t)']],time:{max:6,from:2,loop:true},steps:[{title:'彈簧與木塊',cap:'木塊放在光滑桌面。'},{title:'拉開放手',cap:'現在位置 x = {{x:1}} cm。'},{title:'位置圖',cap:'週期 {{2*pi/w:2}} 秒。'}],shapes:[{type:'line',step:1,pen:0,lw:3,x1:0,y1:-1.5,x2:0,y2:2},{type:'spring',step:1,pen:2,x1:0,y1:.3,x2:'4+x',y2:.3},{type:'rect',step:1,pen:1,fill:true,x:'4+x',y:-.5,w:1.6,h:1.6,label:'木塊'},{type:'plot',step:3,pen:1,view:'g',fx:'s',fy:'A*cos(w*s)',from:0,to:'t'}]}}];
+  const blank=()=>{const c=$('cv'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4*97)if(d[i]>0)n++;return n<20};
+  try{
+    openTab('viz');$('vizOn').classList.remove('hide');$('vempty').classList.add('hide');
+    for(const d of DEMOS){const nm=d.title||d.kind,r=VZ.show(d);ok(r.ok,'動畫「'+nm+'」建立');if(!r.ok)continue;
+      const n=VZ._state().steps;for(let i=0;i<n;i++)VZ._go(i);VZ._t(1.2);ok(!blank(),'動畫「'+nm+'」畫面不是空白');
+      for(const el of document.querySelectorAll('#vsl input'))for(const v of [el.min,el.max]){el.value=v;el.dispatchEvent(new Event('input'))}
+      ok(!/NaN|undefined/.test($('vcap').textContent),'動畫「'+nm+'」說明沒有壞數字')}
+    ok(!VZ.show({kind:'nope'}).ok,'不認得的題型要報錯');ok(!VZ.show({kind:'draw',scene:{shapes:[{type:'line',x1:'oops('}]}}).ok,'AI 畫壞的圖形要被擋下');
+    ok(vizPrompt(false).includes('pendulum')&&vizPrompt(true).includes('照片'),'動畫指示含內建題型清單');
+    // 在隱藏的分頁做好動畫，打開圖解頁要排成正確寬度
+    openTab('sol');VZ.show(SAMPLE_VIZ,{final:true});openTab('viz');await wait(250);
+    ok(Math.abs($('cv').clientWidth-$('cv').parentElement.clientWidth)<2&&Math.abs($('cv').width/Math.min(2,devicePixelRatio||1)-$('cv').parentElement.clientWidth)<2&&!blank(),'隱藏分頁做的動畫，打開後寬度正確');
+  }catch(err){failed++;notes.push('掛載測試拋錯：'+err.message)}
+  // Claude API 轉接層（用假的 fetch，不花額度）
+  ok(sseEvent('event: ping\ndata: {"type":"ping"}').type==='ping','SSE 解析');
+  ok(apiError(401,{error:{type:'authentication_error',message:'invalid x-api-key'}}).code==='bad_key','401 → 金鑰不能用');
+  ok(apiError(401,{error:{message:'CORS requests are not allowed for this Organization because of its settings'}}).code==='cors_blocked','組織擋直連');
+  ok(apiError(400,{error:{type:'invalid_request_error',message:'Your credit balance is too low to access the Anthropic API.'}}).code==='no_credit','額度用完');
+  ok(apiError(429,{error:{type:'rate_limit_error',message:'x',details:{error_code:'enforced_spend_limit_reached'}}}).code==='spend_cap'&&apiError(429,{error:{type:'rate_limit_error',message:'slow down'}}).code==='rate_limited','花費上限和太頻繁分得開');
+  ok(apiError(529,{error:{type:'overloaded_error'}}).code==='overloaded','伺服器忙');
+  ok(pickJSON('好的\n```json\n{"kind":"none","desc":"x"}\n```').kind==='none','從回覆取出 JSON');
+  const realFetch=window.fetch;let sent=null;
+  const sse=(...evs)=>evs.map(x=>'event: '+x.type+'\ndata: '+JSON.stringify(x)+'\n\n').join('');
+  const streamOf=txt=>{const enc=new TextEncoder(),cut=[0,37,120,txt.length];return new ReadableStream({start(c){for(let i=0;i<3;i++)c.enqueue(enc.encode(txt.slice(cut[i],cut[i+1])));c.close()}})};
+  try{
+    window.fetch=async(u,o)=>{sent={u,o,b:JSON.parse(o.body)};return new Response(streamOf(sse({type:'message_start',message:{}},{type:'content_block_start',index:0,content_block:{type:'thinking'}},{type:'content_block_delta',index:0,delta:{type:'thinking_delta',thinking:'想一想'}},{type:'content_block_delta',index:1,delta:{type:'text_delta',text:'題目：1+1\n'}},{type:'ping'},{type:'content_block_delta',index:1,delta:{type:'text_delta',text:'答案：2\n'}},{type:'message_delta',delta:{stop_reason:'max_tokens'}},{type:'message_stop'})),{status:200})};
+    let seen=0;const r=await makeSample('sk-ant-test')('測試',{onText:()=>seen++,images:[new Blob([new Uint8Array([255,216,255])],{type:'image/jpeg'})]});
+    ok(r.text==='題目：1+1\n答案：2\n'&&r.truncated&&seen===2,'串流：只收回答文字、截斷有標記');
+    const h=sent.o.headers,c0=sent.b.messages[0].content[0];
+    ok(sent.u===AI.url&&h['anthropic-dangerous-direct-browser-access']==='true'&&h['x-api-key']==='sk-ant-test'&&h['anthropic-version']===AI.ver&&sent.b.model==='claude-sonnet-5-5'&&sent.b.stream===true&&c0.type==='image'&&c0.source.data==='/9j/','送出的要求格式（照片、金鑰、版本）');
+    window.fetch=async()=>new Response(JSON.stringify({type:'error',error:{type:'authentication_error',message:'invalid x-api-key'}}),{status:401});
+    let code='';try{await makeSample('sk-ant-x')('x',{})}catch(e){code=e.code}ok(code==='bad_key','401 會變成 bad_key');
+    window.fetch=async()=>new Response(streamOf(sse({type:'content_block_delta',index:0,delta:{type:'text_delta',text:'部分'}},{type:'error',error:{type:'overloaded_error',message:'Overloaded'}})),{status:200});
+    code='';let part='';try{await makeSample('sk-ant-x')('x',{})}catch(e){code=e.code;part=e.text}ok(code==='overloaded'&&part==='部分','串流中途出錯：保留已寫的部分');
+    window.fetch=async(u,o)=>{sent={b:JSON.parse(o.body)};return new Response(streamOf(sse({type:'content_block_delta',index:0,delta:{type:'text_delta',text:'好的：{"kind":"none",'}},{type:'content_block_delta',index:0,delta:{type:'text_delta',text:'"desc":"不用畫"}'}},{type:'message_delta',delta:{stop_reason:'end_turn'}})),{status:200})};
+    const j=await makeSample('sk-ant-x').json('x',{});ok(j&&j.kind==='none'&&sent.b.model==='claude-sonnet-5-5','動畫 JSON 取出');
+    const ab=new AbortController();window.fetch=(u,o)=>new Promise((res,rej)=>{o.signal.addEventListener('abort',()=>rej(new DOMException('aborted','AbortError')))});
+    const pr=makeSample('sk-ant-x')('x',{signal:ab.signal});ab.abort();code='';try{await pr}catch(e){code=e.code}ok(code==='cancelled','停止會變成 cancelled');
+    window.fetch=async(u,o)=>{sent={b:JSON.parse(o.body)};return new Response(streamOf(sse({type:'content_block_delta',index:0,delta:{type:'text_delta',text:'好'}})),{status:200})};
+    await makeSample('sk-ant-x')([{role:'user',content:'q'}],{modelTier:'quick'});ok(sent.b.model==='claude-haiku-5-5'&&sent.b.output_config.effort==='low'&&sent.b.messages[0].content==='q','追問用 Haiku、低強度、對話照傳');
+  }catch(err){failed++;notes.push('轉接層測試拋錯：'+err.message)}
+  window.fetch=realFetch;
+  ok(!/sk-ant-[A-Za-z0-9_-]{30,}/.test(document.documentElement.innerHTML),'網頁裡沒有寫死任何金鑰');
+  // 還原
+  hist=JSON.parse(bak.hist);curId=bak.cur;think=bak.think;$('think').checked=think;setPref('fs',bak.fs);setPref('theme',bak.theme);saveHist();
+  openEntry(cur(),true);openTab(bak.tab,{force:true});
+  return {ok:failed===0,passed,failed,notes};
+};
+}
+</script>
+</body>
+</html>

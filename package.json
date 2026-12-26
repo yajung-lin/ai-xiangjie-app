@@ -1,0 +1,22 @@
+{
+  "name": "ai-xiangjie-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 電子詳解 Android App：拍照或打字丟國中題目，AI 逐步詳解、追問、圖解動畫（Capacitor 包網頁）",
+  "scripts": {
+    "sync": "cap sync android",
+    "apk:debug": "cap sync android && cd android && ./gradlew assembleDebug",
+    "apk:debug:win": "cap sync android && cd android && gradlew.bat assembleDebug",
+    "apk:release": "cap sync android && cd android && ./gradlew assembleRelease",
+    "apk:release:win": "cap sync android && cd android && gradlew.bat assembleRelease"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/core": "9.2.0"
+  }
+}

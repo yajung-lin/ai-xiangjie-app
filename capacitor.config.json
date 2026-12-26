@@ -1,0 +1,10 @@
+{
+  "appId": "tw.aixiangjie.app",
+  "appName": "AI 電子詳解",
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
