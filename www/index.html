@@ -1205,14 +1205,24 @@ function setPhoto(f){
   pv.src=URL.createObjectURL(f);pv.classList.remove('hide');$('rm').classList.remove('hide');
 }
 function clearPhoto(){photo=null;const pv=$('pv');if(pv.src)URL.revokeObjectURL(pv.src);pv.removeAttribute('src');pv.classList.add('hide');$('rm').classList.add('hide')}
-async function prep(f){ // 轉成 JPEG、長邊最多 2000px，上傳比較快
+async function prep(f){ // 轉成 JPEG、長邊最多 2000px，上傳比較快（也避免超過 Claude 單張照片 5MB 的上限）
+  const shrink=async(src,w,h)=>{
+    const k=Math.min(1,2000/Math.max(w,h)),c=document.createElement('canvas');
+    c.width=Math.round(w*k);c.height=Math.round(h*k);
+    c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+    return new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+  };
   try{
     const b=await createImageBitmap(f,{imageOrientation:'from-image'});
-    const k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');
-    c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
-    c.getContext('2d').drawImage(b,0,0,c.width,c.height);if(b.close)b.close();
-    return (await new Promise(r=>c.toBlob(r,'image/jpeg',.88)))||f;
-  }catch(e){return f}
+    const o=await shrink(b,b.width,b.height);if(b.close)b.close();
+    if(o)return o;
+  }catch(e){}
+  // 有些 Safari（iPhone）不讓 createImageBitmap 讀照片檔：改用 <img> 讀（Safari 會自動照相片的方向轉正）
+  const u=URL.createObjectURL(f);
+  try{
+    const im=new Image();im.src=u;await im.decode();
+    return (await shrink(im,im.naturalWidth,im.naturalHeight))||f;
+  }catch(e){return f}finally{URL.revokeObjectURL(u)}
 }
 
 // ---- 解題 ----
